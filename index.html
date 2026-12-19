@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en" data-demo="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart irrigation dashboard demo</title>
+<meta name="claude:search" content="A precision agriculture and smart irrigation dashboard. Type a ThingSpeak channel ID or paste a Blynk link to see a farm map with numbered sensors in each crop bed, per-crop watering advice, Blynk-style gauges, LEDs and pump switch, trend charts, and animated system architecture and sensor network diagrams. Similar to an IoT farm SCADA panel or a digital twin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1310);--ink:light-dark(#14201a,#e8efe9);--mute:light-dark(#55645b,#9db0a4);--line:light-dark(#dbe3dd,#26322c);--zone:light-dark(#f1f5f0,#131c17);--band:#0f3d2e;--band2:#0b2f23;--btn:#1a6bd0;--water:light-dark(#1a6bd0,#5aa2f2);--grass:light-dark(#8fbe6c,#2b4527);--walk:light-dark(#d9c9a3,#4a4232);--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,system-ui,sans-serif;line-height:1.08;margin:0;font-weight:700}h2{font-size:clamp(26px,3vw,34px)}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(16px,3vw,32px)}section{padding-block:clamp(28px,4vw,48px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}button.pri{background:var(--btn);border-color:var(--btn);color:#fff}
+input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}a{color:var(--water)}
+.m{margin:0;font-size:14px;color:var(--mute)}.empty-note{padding:20px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);margin:0}
+.sechead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{padding:0 14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-weight:600;font-size:14px}.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none;display:inline-block}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@keyframes dash{to{stroke-dashoffset:-18}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes ring{0%{transform:scale(1);opacity:.85}100%{transform:scale(2.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<style>
+.top{background:var(--band);color:#f1f7f3;padding-block:20px 24px}
+.top .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:14px;align-items:center}.brand svg{flex:none}
+.brand h1{font-size:clamp(28px,4vw,44px)}.brand p{margin:4px 0 0;color:#b8d2c3;font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctrl select,.ctrl button{width:auto;background:var(--band2);border-color:rgba(255,255,255,.2);color:#f1f7f3}.ctrl button{display:inline-flex;gap:8px;align-items:center}
+
+.pill{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border-radius:99px;background:var(--band2);font-size:14px;font-weight:600}
+.stamp{font-size:13px;color:#a9c6b6;margin:0}
+.search{margin-top:20px}.search label{display:block;font-weight:600;margin-bottom:8px}
+.search .row{display:flex;gap:10px}.search .box{position:relative;flex:1}
+.search .box svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#55645b;pointer-events:none}
+.search input{background:#fff;color:#14201a;border:0;min-height:54px;padding-left:48px;font-size:18px;font-weight:600}
+.search input::placeholder{font-weight:400;font-size:16px}
+.search button{min-height:54px;padding-inline:28px}
+.pmsg{margin:8px 0 0;font-size:14px;color:#cfe3d6;min-height:1.4em}
+@media(max-width:600px){.search .row{flex-direction:column}}
+</style>
+<header class="top">
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#14523d"/><path d="M24 36V20" stroke="#7fd08a" stroke-width="3" stroke-linecap="round"/><path d="M24 26c-7 0-10-4-10-9 6 0 10 3 10 9zM24 22c0-6 4-9 10-9 0 5-3 9-10 9z" fill="#7fd08a"/><path d="M36 30c2 2.6 3 4.3 3 5.6a3 3 0 0 1-6 0c0-1.3 1-3 3-5.6z" fill="#5aa2f2"/><path d="M10 38h28" stroke="#c3956a" stroke-width="3" stroke-linecap="round"/></svg>
+      <div><h1>Smart irrigation dashboard</h1><p>Precision agriculture · live from ThingSpeak and Blynk</p></div>
+    </div>
+    <div class="ctrl">
+      <span id="pill" class="pill"><span class="dot"></span>Starting…</span>
+      <select id="interval" aria-label="Refresh interval"><option value="5">every 5 s</option><option value="15">every 15 s</option><option value="30">every 30 s</option><option value="60">every minute</option><option value="300">every 5 min</option><option value="0">paused</option></select>
+      <button id="refresh" type="button">Refresh now</button>
+    </div>
+  </div>
+  <form id="search" class="wrap search" autocomplete="off">
+    <label for="q">Search a ThingSpeak channel ID, or paste a Blynk link</label>
+    <div class="row">
+      <div class="box"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="q" spellcheck="false" placeholder="Channel ID, e.g. 3149081 · or https://blr1.blynk.cloud/external/api/get?token=…&amp;v0"></div>
+      <button class="pri" type="submit">Search</button>
+    </div>
+    <p id="qMsg" class="pmsg" aria-live="polite"></p><p class="stamp" id="stamp"></p>
+  </form>
+</header>
+
+<style>
+.notice{background:color-mix(in srgb,var(--warn) 24%,var(--bg));border-bottom:1px solid var(--line)}
+.notice .wrap{padding-block:14px;display:flex;gap:12px;align-items:flex-start}.notice p{margin:0;max-width:82ch}.notice svg{flex:none;margin-top:3px;color:#8a5a00}
+</style>
+<div id="notice" class="notice" hidden><div class="wrap"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8L15 14H1z" fill="currentColor"/></svg><p id="noticeText"></p></div></div>
+
+<style>
+#farmTitle{font-size:clamp(32px,4.4vw,52px)}
+.farmgrid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;margin-top:18px;align-items:start}
+.mapfig{margin:0;border-radius:18px;overflow:hidden;background:var(--grass)}.mapfig svg{display:block;width:100%;height:auto}
+#map text{font-family:Inter,system-ui,sans-serif}#map .sn{font-weight:700;font-size:15px;fill:#14201a}#map .sv,#map .bl{font-weight:600;font-size:14px;fill:#fff}
+#map .ul{font-weight:600;font-size:13px;fill:var(--ink)}#map .tl{font-weight:700;font-size:24px;fill:#14201a}#map .ct{font-weight:700;font-size:14px;fill:#e8efe9}#map .cs{font-size:11px;fill:#a9c6b6}
+.flow{stroke-dasharray:9 9;animation:dash .9s linear infinite}.spin{animation:spin 1.1s linear infinite;transform-box:fill-box;transform-origin:center}
+.wave{animation:wave 3s linear infinite}@keyframes wave{to{transform:translateX(-60px)}}
+.sm .ring{fill:none;stroke:#fff;stroke-width:3;opacity:0;pointer-events:none}#sys .pulse{pointer-events:none}.sm.live .ring{animation:ring 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.wilt{filter:saturate(.35) sepia(.55)}
+.wifi path{animation:wf 2s ease-in-out infinite}.wifi path:nth-child(2){animation-delay:.3s}.wifi path:nth-child(3){animation-delay:.6s}@keyframes wf{0%,100%{opacity:.2}50%{opacity:1}}
+.zones{display:grid;gap:12px}
+.zc{border:1px solid var(--line);border-left:6px solid var(--zc);border-radius:14px;padding:14px 16px}
+.zc header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}.zc .bn{font-size:13px;font-weight:700;color:var(--mute)}.zc h3{font-size:22px;margin-top:6px}
+.zrow{display:flex;gap:14px;margin-top:10px}
+.zbar{position:relative;width:26px;min-height:104px;border-radius:8px;background:var(--zone);overflow:hidden;flex:none;border:1px solid var(--line)}
+.zbar i{position:absolute;left:0;right:0;bottom:0;background:var(--btn);transition:height .8s}.zbar span{position:absolute;left:0;right:0;border-block:2px dashed var(--good);z-index:1}
+.zv{margin:0;font:700 34px/1 Outfit,Inter,sans-serif}.zt{margin:6px 0 2px;font-weight:600}
+.notes{margin:0;padding:12px 16px 12px 34px;border-radius:14px;background:var(--zone);font-size:14px}.notes li{margin:3px 0}
+.slist{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
+.slist li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--zone)}
+.nb{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:99px;background:var(--btn);color:#fff;font-weight:700;font-size:14px;flex:none}
+.slist b{display:block;font-size:14px;line-height:1.3}.slist small{font-size:13px;color:var(--mute)}.slist .v{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.more{margin-top:14px}details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px}.sets label{font-size:14px;font-weight:600;color:var(--mute)}.sets input{margin-top:4px;color:var(--ink)}
+@media(max-width:900px){.farmgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap" id="farm">
+  <h2 id="farmTitle">Loading…</h2>
+  <p class="m" id="farmSub" style="margin-top:8px"></p>
+  <div class="farmgrid">
+    <figure class="mapfig"><svg id="map" viewBox="0 0 1000 560" role="img" aria-label="Farm map with crop beds, water tank, pump, controller and numbered sensors"></svg></figure>
+    <aside id="zones" class="zones" aria-live="polite"></aside>
+  </div>
+  <ol id="sensorList" class="slist" aria-label="Sensors by number"></ol>
+  <details class="more">
+    <summary>Field settings</summary>
+    <div class="sets">
+      <label>Area per bed, m²<input id="area" type="number" min="1" step="1" inputmode="decimal"></label>
+      <label>Root depth, cm<input id="depth" type="number" min="5" max="200" step="1" inputmode="decimal"></label>
+      <label>Heat alert, °C<input id="tmax" type="number" min="0" max="60" step="0.5" inputmode="decimal"></label>
+      <label>Tank alert, %<input id="tankmin" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
+      <label>Custom crop: water below %<input id="cmin" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
+      <label>Custom crop: stop above %<input id="cmax" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
+    </div>
+    <p class="m" style="margin-top:10px">Crop limits are starting points for sensors that report 0–100%. Water estimates assume the sensor reads volumetric water content across the root depth.</p>
+  </details>
+</section>
+
+<style>
+.bband{--bkbg:light-dark(#eef1f5,#0f1216);--bkcard:light-dark(#ffffff,#1a1f26);--bkline:light-dark(#e0e5eb,#262c35);--bkink:light-dark(#1d2733,#e8edf2);--bkmute:light-dark(#6b7785,#93a0ad);--bkg:#23c48e;background:var(--bkbg);color:var(--bkink)}
+.bband .m{color:var(--bkmute)}
+.bx{margin-top:18px;border-radius:18px;background:var(--bkcard);border:1px solid var(--bkline);overflow:hidden}
+.bxh{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--bkline)}
+.bav{width:44px;height:44px;border-radius:12px;background:var(--bkg);display:grid;place-items:center;flex:none}
+.bnm{display:grid;flex:1 1 220px}.bnm b{font:700 19px Outfit,Inter,sans-serif}.bnm span{font-size:13px;color:var(--bkmute)}
+.bst{display:inline-flex;gap:8px;align-items:center;padding:5px 12px;border-radius:99px;font-weight:700;font-size:13px;background:color-mix(in srgb,#d3435c 15%,transparent);color:#d3435c}
+.bst i{width:9px;height:9px;border-radius:50%;background:currentColor}.bst.on{background:color-mix(in srgb,var(--bkg) 16%,transparent);color:light-dark(#128a5f,#23c48e)}
+.bxt{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--bkline);overflow-x:auto}
+.bxt button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--bkmute);padding:0 14px;min-height:48px;flex:none}
+.bxt button[aria-selected=true]{color:var(--bkink);border-bottom-color:var(--bkg)}
+.bpane{padding:16px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr));gap:12px}
+.wt,.bt{background:var(--bkbg);border:1px solid var(--bkline);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:176px}
+.wt header,.bt header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.wt h3,.bt h3{font:600 13px/1.3 Inter,sans-serif;color:var(--bkink)}
+.pin{font:700 11px ui-monospace,monospace;color:var(--bkmute);background:var(--bkcard);border:1px solid var(--bkline);border-radius:6px;padding:2px 6px;flex:none}
+.wt svg.g{width:100%;max-width:180px;margin:auto;display:block}
+.garc{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.gv{font:700 22px Outfit,Inter,sans-serif;fill:var(--bkink)}.gu{font:600 11px Inter,sans-serif;fill:var(--bkmute)}.gm{font:500 10px Inter,sans-serif;fill:var(--bkmute)}
+.gbg{stroke:light-dark(#dfe4ea,#2b313a)}
+.led{width:46px;height:46px;border-radius:50%;margin:10px auto 4px;background:light-dark(#d5dbe2,#2b313a);transition:background .4s,box-shadow .4s}
+.led.on{background:var(--lc);box-shadow:0 0 22px 5px var(--lc)}
+.wv{text-align:center;font:700 18px Outfit,Inter,sans-serif;margin:0}.wn{font-size:12px;color:var(--bkmute);text-align:center;margin:0}
+.bvn{font:700 40px/1 Outfit,Inter,sans-serif}.bvu{font-size:15px;font-weight:600;color:var(--bkmute);margin-left:4px}.bv{margin:auto 0;text-align:center}
+.sw{position:relative;width:100px;height:50px;border-radius:99px;background:light-dark(#cfd6de,#2b313a);border:0;margin:12px auto 4px;padding:0;transition:background .3s;min-height:50px}
+.sw::after{content:"";position:absolute;top:5px;left:5px;width:40px;height:40px;border-radius:50%;background:#fff;transition:transform .3s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw[aria-pressed=true]{background:var(--bkg)}.sw[aria-pressed=true]::after{transform:translateX(50px)}.sw:disabled{opacity:.45;cursor:not-allowed}
+.lvl{position:relative;width:56px;height:108px;margin:4px auto;border-radius:10px;background:light-dark(#d5dbe2,#2b313a);overflow:hidden}.lvl i{position:absolute;left:0;right:0;bottom:0;background:#04c0f8;transition:height 1s}
+.wn a{color:var(--water)}
+.bwide{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.bt.bchart{min-height:0}.bchart .seg button{min-height:34px;padding:0 10px;font-size:13px;background:var(--bkcard);border-color:var(--bkline);color:var(--bkink)}.bchart .seg button[aria-pressed=true]{background:var(--bkg);border-color:var(--bkg);color:#08241a}
+.bchart b{font-variant-numeric:tabular-nums;font-size:14px}.bchart .cs{height:220px}.bx .cs text{fill:var(--bkmute)}.bx .cs text.el{fill:var(--bkink)}
+.term{margin:0;flex:1;min-height:220px;max-height:300px;overflow:auto;background:#0b0f0d;color:#7cf0b4;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+.term span{color:#6f8a7c}
+.tline{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tline li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--bkbg);border:1px solid var(--bkline)}.tline time{color:var(--bkmute);font-size:14px;width:8.5em;flex:none;font-variant-numeric:tabular-nums}
+.dst{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.dst th{color:var(--bkmute);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--bkline)}.dst td{padding:8px 10px;border-bottom:1px solid var(--bkline)}
+@media(max-width:800px){.bwide{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="bband" id="blynk">
+  <div class="wrap">
+    <h2>Blynk dashboard</h2>
+    <p class="m" style="margin-top:6px" id="bxNote">Your device the way the Blynk console shows it: gauges, LEDs, switch, level, SuperChart and terminal. Sensor numbers match the farm map.</p>
+    <div class="bx">
+      <header class="bxh" id="bxHead"></header>
+      <div class="bxt" role="tablist" id="bxTabs"><button type="button" role="tab" data-t="dash" aria-selected="true">Dashboard</button><button type="button" role="tab" data-t="time" aria-selected="false">Timeline</button><button type="button" role="tab" data-t="info" aria-selected="false">Datastreams</button></div>
+      <div class="bpane" id="bxDash">
+        <div id="wgrid" class="bgrid"></div>
+        <div class="bwide">
+          <div class="bt bchart"><header><h3>SuperChart · soil moisture and humidity (%)</h3><b id="cv-bk"></b></header>
+            <div class="seg" id="bkRange" role="group" aria-label="SuperChart range"><button type="button" data-r="live">Live</button><button type="button" data-r="1h">1h</button><button type="button" data-r="6h">6h</button><button type="button" data-r="1d">1d</button><button type="button" data-r="1w">1w</button></div>
+            <div class="lg" id="bkLg"></div>
+            <div class="cw" id="bkWrap"><svg class="cs" id="bkSvg" role="img" aria-label="SuperChart of soil moisture and humidity"></svg><div class="tip" hidden></div></div>
+          </div>
+          <div class="bt"><header><h3>Terminal</h3><span class="pin">log</span></header><pre class="term" id="term" aria-live="off"></pre></div>
+        </div>
+      </div>
+      <div class="bpane" id="bxTime" hidden><ol class="tline" id="tline"></ol></div>
+      <div class="bpane" id="bxInfo" hidden><div class="scroll" id="dstreams"></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px}
+.cc{border:1px solid var(--line);border-radius:14px;padding:14px 14px 6px}.cc.wide{grid-column:1/-1}
+.cc header{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.cc h3{font-size:18px}
+.cc .src{font-size:13px;color:var(--mute)}.cc b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:15px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:4px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.cw{position:relative;margin-top:6px}.cs{display:block;width:100%;height:150px;touch-action:pan-y}.cc.wide .cs{height:200px}
+.cs text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}.cs text.el{font-weight:600;fill:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translateX(-50%);z-index:2}
+.cc.flash{animation:flash 2s ease-out}@keyframes flash{0%,40%{box-shadow:0 0 0 5px color-mix(in srgb,var(--btn) 55%,transparent);border-color:var(--btn)}100%{box-shadow:0 0 0 0 transparent}}
+.cc .fl{font-size:13px}
+.stip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:12px;max-width:280px;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;gap:2px}
+.stip[hidden],[hidden]{display:none!important}
+.stip .tv{font:700 22px Outfit,Inter,sans-serif}.stip small{opacity:.75;margin-top:4px}
+[data-sid]{cursor:pointer}#map [data-sid]:focus-visible,#sys [data-sid]:focus-visible{outline:3px solid var(--water);outline-offset:3px}
+.slist li[data-sid]:hover{outline:2px solid var(--btn)}
+details.tv{margin-top:18px}details.tv summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th{color:var(--mute);font-weight:600}.tbl th:first-child,.tbl td:first-child{text-align:left}
+</style>
+<section class="wrap" id="trends">
+  <div class="sechead">
+    <h2>Trends</h2>
+    <div class="seg" id="range" role="group" aria-label="Time range"><button type="button" data-r="1h">1 h</button><button type="button" data-r="6h">6 h</button><button type="button" data-r="24h">24 h</button><button type="button" data-r="7d">7 days</button><button type="button" data-r="all">All</button></div>
+  </div>
+  <p class="m" style="margin-top:6px">Point at any chart to read every sensor at that moment. Blue shading on soil moisture marks when the pump ran.</p>
+  <div id="charts" class="charts"></div>
+  <details class="tv"><summary>Show recent readings as a table</summary><div class="scroll" id="table"></div></details>
+</section>
+
+<style>
+.sysbox{margin-top:16px;border-radius:18px;background:var(--zone);overflow:hidden;border:1px solid var(--line)}
+#sys{display:block;width:100%;height:auto}#sys text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+#sys .cap{font-weight:700;font-size:13px;fill:var(--mute)}#sys .ttl{font:700 19px Outfit,Inter,sans-serif;fill:var(--ink)}#sys .t1{font-weight:700;font-size:15px}#sys .t2{font-size:12px;fill:var(--mute)}#sys .tw{fill:#fff}#sys .tb{font-weight:700;font-size:13px;fill:#fff}
+#sys .lk{fill:none;stroke:var(--line);stroke-width:2.5}#sys .lk.on{stroke:var(--s1);stroke-dasharray:7 7;animation:dash 1.1s linear infinite}#sys .lk.cmd.on{stroke:var(--s2)}
+#sys .pulse{animation:ring 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+</style>
+<section class="wrap" id="system">
+  <div class="sechead">
+    <h2>How the system connects</h2>
+    <div class="seg" id="sysTabs" role="group" aria-label="Diagram"><button type="button" data-v="arch">Architecture · layered</button><button type="button" data-v="topo">Topology · star</button></div>
+  </div>
+  <p class="m" id="sysSub" style="margin-top:6px"></p>
+  <div class="sysbox"><svg id="sys" viewBox="0 0 1000 360" role="img" aria-label="System diagram"></svg></div>
+</section>
+
+<style>
+.srcs{display:grid;gap:16px;margin-top:18px}
+.sc{border:1px solid var(--line);border-radius:16px;padding:16px}
+.sc>header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.sc .nmtxt{font-weight:700;font-size:18px}.sc .grow{flex:1}
+.badge{font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--zone)}
+.badge.ts{background:color-mix(in srgb,var(--water) 16%,var(--bg))}.badge.blynk{background:color-mix(in srgb,var(--good) 18%,var(--bg))}
+.st{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.ftab{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.ftab th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.ftab td:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.adv,.manual{margin-top:12px;padding:4px 14px;border-radius:12px;background:var(--zone)}.adv summary,.manual summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:12px}.cfg label{font-size:14px;font-weight:600;color:var(--mute)}.cfg input{margin-top:4px;color:var(--ink)}
+.cal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px;font-size:14px}.cal input{width:110px}
+.manual textarea{min-height:90px;margin:8px 0;font-family:ui-monospace,monospace;font-size:14px}.manual p{margin:0}
+.chk{display:inline-flex;gap:8px;align-items:center;font-weight:600;min-height:44px}.chk input{width:22px;min-height:22px;height:22px}
+</style>
+<section class="wrap" id="sources">
+  <div class="sechead"><h2>Data sources</h2><label class="chk"><input type="checkbox" id="demoChk"> Show the sample farm</label></div>
+  <p class="m" style="margin-top:6px">Choose what each field measures and which crop bed it belongs to.</p>
+  <div id="srcList" class="srcs"></div>
+  <datalist id="servers"><option value="blynk.cloud"><option value="blr1.blynk.cloud">Bangalore</option><option value="sgp1.blynk.cloud">Singapore</option><option value="fra1.blynk.cloud">Frankfurt</option><option value="lon1.blynk.cloud">London</option><option value="ny3.blynk.cloud">New York</option></datalist>
+</section>
+
+<style>
+.alog{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.alog li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-radius:10px;background:var(--zone)}
+.alog svg{flex:none;margin-top:4px}.alog time{color:var(--mute);font-size:14px;flex:none;width:8.5em;font-variant-numeric:tabular-nums;padding-top:1px}
+footer{border-top:1px solid var(--line);padding-block:22px;color:var(--mute);font-size:14px}
+</style>
+<section class="wrap" id="alerts">
+  <div class="sechead"><h2>Alert log</h2><button type="button" id="clearLog">Clear log</button></div>
+  <ol id="alertList" class="alog"></ol>
+</section>
+<div id="stip" class="stip" role="tooltip" hidden></div>
+<footer><div class="wrap">Your channel, keys and recent Blynk readings are stored only in this browser.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const last=a=>a[a.length-1];
+const num=v=>{const x=parseFloat(v);return Number.isFinite(x)?x:null};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const DEMO_ONLY=document.documentElement.dataset.demo==='1'||location.hash==='#demo';
+const MEM={};
+const store=DEMO_ONLY?{get:(k,d)=>k in MEM?MEM[k]:d,set:(k,v)=>{MEM[k]=v},del:k=>{delete MEM[k]}}:{get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IN_FRAME=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+
+const ROLES={
+  soil:['Soil moisture','%',/soil.*(moist|hum|water|wet)|moist|vwc/i],
+  soilTemp:['Soil temperature','°C',/soil.*temp/i],
+  temp:['Air temperature','°C',/temp/i],
+  hum:['Humidity','%',/hum|\brh\b/i],
+  rain:['Rain (1 = raining)','',/rain|precip/i],
+  rain0:['Rain sensor (0 = raining)','',null],
+  light:['Light','lux',/light|lux|ldr|\bsun/i],
+  tank:['Tank level','%',/tank|water.?level|ultrason|distance/i],
+  flow:['Water flow','L/min',/flow/i],
+  ph:['Soil pH','',/\bph\b/i],
+  n:['Nitrogen','mg/kg',/nitro|^n$/i],
+  p:['Phosphorus','mg/kg',/phosph|^p$/i],
+  k:['Potassium','mg/kg',/potass|^k$/i],
+  pump:['Pump or valve (1 = on)','',/pump|motor|relay|valve|irrigat/i],
+  other:['Other','',null],
+  off:['Hide this field','',null]
+};
+const NAMES={soil:'Soil moisture',soilTemp:'Soil temperature',temp:'Air temperature',hum:'Humidity',rain:'Rain',light:'Light',tank:'Tank level',flow:'Water flow',ph:'Soil pH',n:'Nitrogen',p:'Phosphorus',k:'Potassium',pump:'Pump',other:'Sensor',vpd:'Vapour pressure deficit'};
+const GUESS=['pump','soilTemp','soil','temp','hum','rain','light','tank','flow','ph','n','p','k'];
+const guessRole=l=>{for(const r of GUESS)if(ROLES[r][2].test(l||''))return r;return 'other'};
+const CROPS={tomato:['Tomato',50,75,/tomat/i],chilli:['Chilli',45,70,/chil+i|chili|pepper/i],rice:['Rice (paddy)',70,95,/rice|paddy/i],wheat:['Wheat',40,70,/wheat/i],maize:['Maize',45,70,/maize|corn/i],cotton:['Cotton',40,65,/cotton/i],sugarcane:['Sugarcane',55,80,/sugar|cane/i],veg:['Leafy vegetables',55,80,/leaf|lettuce|spinach|veg|cabbage|greens/i],custom:['Custom crop',40,70,null]};
+const guessCrop=l=>{for(const k in CROPS){const r=CROPS[k][3];if(r&&r.test(l||''))return k}return null};
+const SOILISH=['soil','soilTemp','ph','n','p','k'];
+const CAT=['soil','soilTemp','ph','n','p','k','temp','hum','rain','light','tank','flow','pump','other'];
+const RANGES={'1h':36e5,'6h':216e5,'24h':864e5,'7d':6048e5,all:Infinity};
+const GC={soil:'#04c0f8',temp:'#ed9d00',soilTemp:'#ed9d00',hum:'#23c48e',light:'#f7c600',vpd:'#b388ff',flow:'#04c0f8',ph:'#ee7fac'};
+
+const S={settings:{crop:'tomato',min:40,max:70,area:100,depth:30,tempMax:38,tankMin:20,range:'24h',interval:30,demo:true,sys:'arch',bkRange:'1d'},sources:[],data:{},active:{},alerts:[],blocked:false,hoverT:null,hoverI:-1,win:[0,1],ms:[],zs:[],pumpMsg:'',srcSig:'',wSig:'',sysSig:''};
+
+function newField(key,label){const role=guessRole(label);return{key,label:label||key,role,unit:role==='temp'&&/\(\s*°?\s*F\s*\)|°F|fahrenheit/i.test(label||'')?'°F':ROLES[role][1],crop:guessCrop(label)||(role==='soil'?S.settings.crop:'farm'),dry:null,wet:null}}
+const dispLabel=(f,role)=>(!f.label||/^\s*(v\d+|field\s*(label\s*)?\d+)\s*$/i.test(f.label))?NAMES[role]:f.label;
+const CROPRE=/tomat|chil|pepper|rice|paddy|wheat|maize|corn|cotton|sugar|cane|leaf|lettuce|spinach|veg|cabbage|greens|crop/i;
+const cropTag=m=>m.role==='soil'&&!CROPRE.test(m.label)?' · '+CROPS[m.crop][0]:'';
+const shortLbl=m=>m.role==='soil'?'Soil · '+CROPS[m.crop][0]:m.label;
+const fieldTagX=0;const fieldTag=m=>m.role==='vpd'?'worked out from temperature and humidity':m.src.kind==='ts'?String(m.f.key).replace('field','Field '):m.src.kind==='blynk'?'Pin '+String(m.f.key).toUpperCase():'Pin V'+DEMO.fields.indexOf(m.f)+' (demo)';
+const tsLink=m=>m.src.kind==='ts'&&/^field\d$/.test(m.f.key)?`https://thingspeak.com/channels/${encodeURIComponent(m.src.channelId)}/charts/${m.f.key.slice(5)}`:'';
+const lims=c=>c==='custom'||!CROPS[c]?[S.settings.min,S.settings.max]:[CROPS[c][1],CROPS[c][2]];
+
+/* ---------- formatting ---------- */
+const fmt=(v,d)=>{if(v==null||!Number.isFinite(v))return '—';const a=Math.abs(v);return v.toLocaleString(undefined,{maximumFractionDigits:d??(a>=100?0:a>=1?1:2)})};
+const isBin=m=>m.bin??(m.bin=m.pts.length>0&&m.pts.every(p=>p.y===0||p.y===1));
+const valTxt=(m,y)=>{if(y==null)return '—';if(m.role==='pump')return y>0?'On':'Off';if(m.role==='rain'&&isBin(m))return y>0?'Raining':'Dry';const u=m.unit||'';return fmt(y)+(u?(u==='%'||u.startsWith('°')?'':' ')+u:'')};
+const ago=t=>{const s=(Date.now()-t)/1000;if(s<45)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' days ago'};
+const hrs=h=>h<1?Math.max(1,Math.round(h*60))+' min':h<48?fmt(h,1)+' h':Math.round(h/24)+' days';
+const two=n=>String(n).padStart(2,'0');const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const hm=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())};const dayLbl=t=>{const d=new Date(t);return d.getDate()+' '+MON[d.getMonth()]};
+const timeLbl=(t,span)=>span<=36*36e5?hm(t):dayLbl(t);const fullTime=t=>dayLbl(t)+', '+hm(t);
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),f=x/e;return (f<1.5?1:f<3?2:f<7?5:10)*e};
+const ceilNice=x=>{const e=10**Math.floor(Math.log10(x));return Math.ceil(x/e)*e};
+const ticks=(lo,hi,n)=>{const st=nice((hi-lo)/n),out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-6;v+=st)out.push(+v.toFixed(10));return out};
+const tickFmt=v=>Math.abs(v)>=10000?fmt(v/1000)+'k':fmt(v);
+const ICON={good:'<path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',crit:'<path d="M8 1.5c2.6 3.3 4.6 5.7 4.6 8.2a4.6 4.6 0 0 1-9.2 0c0-2.5 2-4.9 4.6-8.2z" fill="currentColor"/>',warn:'<path d="M8 1.8L15 14H1z" fill="currentColor"/>',serious:'<rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor"/>',water:'<circle cx="8" cy="8" r="6" fill="currentColor"/>',idle:'<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/>',rain:'<path d="M4.5 9.5a3.2 3.2 0 0 1 .3-6.4A4.3 4.3 0 0 1 12.6 5a2.3 2.3 0 0 1-.1 4.5zM5.5 12l-.8 2.5M8.5 12l-.8 2.5M11.5 12l-.8 2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'};
+const svgI=(k,c)=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="color:${c}">${ICON[k]}</svg>`;
+const COL={good:'var(--good)',warn:'#d99400',serious:'var(--serious)',crit:'var(--crit)',water:'var(--water)',idle:'var(--mute)'};
+const LV={irrigate:['Needs water','crit','crit'],running:['Watering','water','water'],hold:['On target','good','good'],wet:['Too wet','warn','warn'],rain:['Rain','water','rain'],idle:['Waiting','idle','idle']};
+const LVC={irrigate:'var(--crit)',running:'var(--water)',hold:'var(--good)',wet:'var(--warn)',rain:'var(--water)',idle:'#8a948f'};
+const chip=lv=>{const [t,c,i]=LV[lv];return `<span class="status" style="background:color-mix(in srgb,${COL[c]} 18%,var(--bg))">${svgI(i,COL[c])}${t}</span>`};
+
+/* ---------- sample farm ---------- */
+const DEMO={id:'demo',kind:'demo',name:'Farm node 1 (demo)',fields:[['s1','Soil moisture, tomato bed','soil','%','tomato'],['s2','Soil moisture, chilli bed','soil','%','chilli'],['s3','Soil moisture, leafy greens bed','soil','%','veg'],['temp','Air temperature','temp','°C','farm'],['hum','Humidity','hum','%','farm'],['rain','Rain sensor','rain','','farm'],['light','Light','light','lux','farm'],['tank','Tank level','tank','%','farm'],['flow','Water flow','flow','L/min','farm'],['valve1','Valve, tomato bed','pump','','tomato'],['valve2','Valve, chilli bed','pump','','chilli'],['valve3','Valve, leafy greens bed','pump','','veg'],['pump','Drip pump','pump','','farm']].map(([key,label,role,unit,crop])=>({key,label,role,unit,crop}))};
+const DLIM=[[50,75],[45,70],[55,80]];
+function demoStep(st,t,f){
+  const d=new Date(t),h=d.getHours()+d.getMinutes()/60,sun=Math.max(0,Math.sin((h-6)/12*Math.PI)),n=t/6e5;
+  const wig=k=>Math.sin(n*k)*.5+Math.sin(n*k*2.3+1)*.5;
+  const rain=st.rainLeft>0?1:0;if(st.rainLeft>0)st.rainLeft-=f;
+  const dry=[.05+.2*sun,.06+.22*sun,.07+.27*sun];
+  for(let i=0;i<3;i++){
+    if(!(st.hold>t)){const [lo,hi]=DLIM[i],trig=i===1?-1:i===2?lo-10:lo-1;if(!st.valve[i]&&st.soil[i]<trig&&st.tank>15)st.valve[i]=1;else if(st.valve[i]&&st.soil[i]>hi-3)st.valve[i]=0}
+    st.soil[i]=clamp(st.soil[i]+f*(st.valve[i]?(DEMO_ONLY&&f<1?1.1:2.6):-dry[i])+(rain?1.2*f:0),5,98);
+  }
+  const open=st.valve.reduce((a,b)=>a+b,0);
+  st.tank=st.tank+f*(open?-.7*open:.05);if(st.tank<22&&!open)st.tank=96;
+  const temp=23.5+11*sun+wig(.7)*.8-(rain?3:0),hum=clamp(84-34*sun+wig(.4)*3+(rain?10:0),20,99);
+  const light=Math.round(54000*sun*(.8+.1*(wig(.3)+1))*(rain?.3:1));
+  return{t,v:{s1:+st.soil[0].toFixed(1),s2:+st.soil[1].toFixed(1),s3:+st.soil[2].toFixed(1),temp:+temp.toFixed(1),hum:+hum.toFixed(1),light,tank:+st.tank.toFixed(1),rain,valve1:st.valve[0],valve2:st.valve[1],valve3:st.valve[2],pump:open?1:0,flow:open?+(open*4.2+wig(1.1)*.4).toFixed(1):0}};
+}
+function initDemo(){const now=Date.now(),N=6*48,st={soil:[66,70,70],valve:[0,0,0],tank:80,rainLeft:0},rows=[];for(let i=N;i>=0;i--){if(i===180)st.rainLeft=7;if(i===0&&st.soil[2]<74)st.valve[2]=1;rows.push(demoStep(st,now-i*6e5,1))}S.demoState=st;S.data.demo=rows}
+function pushDemo(){const rows=S.data.demo,now=Date.now(),f=DEMO_ONLY?.25:(now-last(rows).t)/6e5;if(!DEMO_ONLY&&f<.02)return;rows.push(demoStep(S.demoState,now,f));if(rows.length>2500)rows.splice(0,rows.length-2500)}
+function demoAlerts(){const rows=S.data.demo,out=[],prev={},names=['Tomato','Chilli','Leafy vegetables'];let tank=null,pump=null;
+  for(const r of rows){[['s1',0],['s2',1],['s3',2]].forEach(([k,i])=>{const lo=DLIM[i][0],v=r.v[k],below=v<lo;if(prev[k]!==undefined&&below!==prev[k])out.push({t:r.t,lv:below?'crit':'good',txt:below?`Bed ${i+1} (${names[i]}) soil moisture fell to ${fmt(v)}%, below ${lo}%`:`Bed ${i+1} (${names[i]}) is back above its lower limit`});prev[k]=below});
+    if(tank!=null&&r.v.tank>tank+20)out.push({t:r.t,lv:'good',txt:`Tank refilled to ${fmt(r.v.tank)}%`});tank=r.v.tank;
+    if(r.v.temp>34&&!(prev.hot))out.push({t:r.t,lv:'warn',txt:`Afternoon heat: air reached ${fmt(r.v.temp)}°C`});prev.hot=r.v.temp>33}
+  return out.reverse().slice(0,40)}
+
+/* ---------- sources ---------- */
+const cleanSrc=s=>{const o={};for(const k of ['id','kind','name','renamed','channelId','readKey','writeKey','results','server','token','pins','fields','manual'])if(s[k]!==undefined)o[k]=s[k];return o};
+const saveSources=()=>store.set('agri.sources',S.sources.map(cleanSrc));
+const saveSettings=()=>store.set('agri.settings',S.settings);
+const hostOK=h=>/^[a-z0-9.-]+(:\d+)?$/i.test(h||'')?h:'blynk.cloud';
+const tsURL=s=>{const q=new URLSearchParams({results:s.results||400});if(s.readKey)q.set('api_key',s.readKey);return `https://api.thingspeak.com/channels/${encodeURIComponent(s.channelId)}/feeds.json?${q}`};
+const blynkBase=s=>`https://${hostOK(s.server)}/external/api/`;
+const blynkURL=s=>s.pins&&s.pins.length?blynkBase(s)+'get?token='+encodeURIComponent(s.token)+'&'+s.pins.join('&'):blynkBase(s)+'getAll?token='+encodeURIComponent(s.token);
+const dataURL=s=>s.kind==='ts'?tsURL(s):blynkURL(s);
+function pumpURL(s,key,on){if(s.kind==='blynk')return blynkBase(s)+'update?token='+encodeURIComponent(s.token)+'&'+encodeURIComponent(key)+'='+(on?1:0);if(s.kind==='ts'&&s.writeKey)return 'https://api.thingspeak.com/update?api_key='+encodeURIComponent(s.writeKey)+'&'+encodeURIComponent(key)+'='+(on?1:0);return ''}
+const canSwitch=m=>m.src.kind==='demo'||m.src.kind==='blynk'||(m.src.kind==='ts'&&!!m.src.writeKey);
+
+function ingestTS(s,j){
+  if(!j||!Array.isArray(j.feeds))throw new Error('That isn’t a ThingSpeak feeds response');
+  const ch=j.channel||{};
+  if(ch.name&&!s.renamed)s.name=String(ch.name).trim();
+  const keys=[];for(let i=1;i<=8;i++)if(ch['field'+i]!=null)keys.push('field'+i);
+  if(keys.length)s.fields=s.fields.filter(f=>keys.includes(f.key));
+  for(const k of keys){const lb=String(ch[k]).trim(),f=s.fields.find(x=>x.key===k);if(!f)s.fields.push(newField(k,lb));else f.label=lb}
+  s.fields.sort((a,b)=>a.key.localeCompare(b.key,undefined,{numeric:true}));
+  const rows=[];
+  for(const fd of j.feeds){const t=Date.parse(fd.created_at);if(!Number.isFinite(t))continue;const v={};for(const f of s.fields){const x=num(fd[f.key]);if(x!=null)v[f.key]=x}rows.push({t,v})}
+  const m=new Map((S.data[s.id]||[]).map(r=>[r.t,r]));for(const r of rows)m.set(r.t,r);
+  S.data[s.id]=[...m.values()].sort((a,b)=>a.t-b.t).slice(-8000);
+}
+function ingestBlynk(s,txt,t){
+  let j;try{j=JSON.parse(txt)}catch(e){j=String(txt).trim()}
+  let obj;
+  if(j&&typeof j==='object'&&!Array.isArray(j)){if(j.error)throw new Error(j.error.message||'Blynk returned an error');obj=j}
+  else if(s.pins&&s.pins.length===1)obj={[s.pins[0]]:Array.isArray(j)?j[0]:j};
+  else throw new Error('Unexpected reply from Blynk');
+  const v={};
+  for(const [k0,val] of Object.entries(obj)){const k=String(k0).toLowerCase();if(!s.fields.find(x=>x.key===k))s.fields.push(newField(k,k.toUpperCase()));const x=num(Array.isArray(val)?val[0]:val);if(x!=null)v[k]=x}
+  const arr=S.data[s.id]||(S.data[s.id]=[]);arr.push({t,v});if(arr.length>3000)arr.splice(0,arr.length-3000);
+  store.set('agri.hist.'+s.id,arr);
+}
+async function fetchTS(s){const r=await fetch(tsURL(s),{cache:'no-store'});const txt=await r.text();if(!r.ok)throw new Error('ThingSpeak answered '+r.status);if(txt.trim()==='-1')throw new Error('This channel is private. Add its Read API key under Keys and calibration.');ingestTS(s,JSON.parse(txt))}
+async function fetchBlynk(s){
+  if(!s.token)throw new Error('Add the device auth token');
+  const r=await fetch(blynkURL(s),{cache:'no-store'});const txt=await r.text();
+  if(!r.ok){let m='Blynk answered '+r.status;try{m=JSON.parse(txt).error.message||m}catch(e){}if(/invalid token/i.test(m))m+=' Check the token and use the server shown in your Blynk console, such as blr1.blynk.cloud.';throw new Error(m)}
+  ingestBlynk(s,txt,Date.now());
+  try{const c=await fetch(blynkBase(s)+'isHardwareConnected?token='+encodeURIComponent(s.token),{cache:'no-store'});s.online=(await c.text()).trim()==='true'}catch(e){}
+}
+async function fetchOne(s){
+  try{if(s.kind==='ts')await fetchTS(s);else await fetchBlynk(s);s.status='ok';s.error='';s.lastAt=Date.now();s.manual=false}
+  catch(e){const net=e instanceof TypeError;if(net&&IN_FRAME)S.blocked=true;s.error=net?'net':String(e.message||e);s.status=s.manual&&net?'ok':'error'}
+}
+const errText=s=>s.error==='net'?(S.blocked?'Claude’s preview can’t fetch live data. Follow the steps in the yellow bar.':'Couldn’t reach the server. Check your connection, the key or the server address.'):s.error;
+const hasData=s=>(S.data[s.id]||[]).length>0;
+function statusHTML(s){
+  if(s.status==='ok'&&!hasData(s))return '<span class="dot" style="background:var(--warn)"></span>Reached, but no readings yet';
+  if(s.status==='ok')return `<span class="dot" style="background:var(--good)"></span>${s.manual?'Loaded from pasted data':'Live'} · ${esc(ago(s.lastAt))}${s.kind==='blynk'&&s.online!=null&&!s.manual?(s.online?' · device online':' · device offline'):''}`;
+  if(s.status==='error')return `<span class="dot" style="background:${s.error==='net'&&S.blocked?'var(--warn)':'var(--crit)'}"></span>${esc(errText(s))}`;
+  return '<span class="dot"></span>Connecting…';
+}
+function parseInput(raw){
+  const s=raw.trim().replace(/^<|>$/g,'');if(!s)return null;
+  if(/^\d{2,9}$/.test(s))return{kind:'ts',channelId:s};
+  let u=null;try{u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s)}catch(e){}
+  if(u&&/thingspeak/i.test(u.hostname)){
+    const m=u.pathname.match(/channels\/(\d+)/);
+    if(m)return{kind:'ts',channelId:m[1],readKey:u.searchParams.get('api_key')||u.searchParams.get('key')||''};
+    if(/update/.test(u.pathname))return{err:'That is a ThingSpeak write link. Type the channel ID instead.'};
+  }
+  if(u&&/blynk/i.test(u.hostname)){
+    const token=u.searchParams.get('token');if(!token)return{err:'That Blynk link has no token=… in it.'};
+    let pins=[...u.searchParams.keys()].map(k=>k.toLowerCase()).filter(k=>/^[vad]\d+$/.test(k));
+    const one=(u.searchParams.get('pin')||'').toLowerCase();if(!pins.length&&/^[vad]\d+$/.test(one))pins=[one];
+    return{kind:'blynk',server:u.hostname.toLowerCase(),token,pins};
+  }
+  if(/^[A-Za-z0-9_-]{28,40}$/.test(s))return{kind:'blynk',server:'blynk.cloud',token:s,pins:[]};
+  return null;
+}
+
+/* ---------- metrics and crop beds ---------- */
+const activeSources=()=>S.settings.demo?[...S.sources,DEMO]:S.sources;
+function metrics(){
+  const out=[];
+  for(const src of activeSources()){
+    const rows=S.data[src.id]||[];
+    for(const f of src.fields){
+      if(f.role==='off'||!ROLES[f.role])continue;
+      const role=f.role==='rain0'?'rain':f.role,inv=f.role==='rain0';
+      const dry=num(f.dry),wet=num(f.wet),cal=role==='soil'&&dry!=null&&wet!=null&&dry!==wet,pts=[];
+      for(const r of rows){let y=r.v[f.key];if(y==null||!Number.isFinite(y))continue;if(inv)y=y>0?0:1;if(cal)y=clamp((y-dry)/(wet-dry)*100,0,100);pts.push({t:r.t,y})}
+      const crop=role==='soil'?(CROPS[f.crop]?f.crop:'custom'):(CROPS[f.crop]?f.crop:'farm');
+      out.push({id:src.id+'.'+f.key,src,f,role,raw:role==='soil'&&!cal,crop,label:dispLabel(f,role),unit:f.unit??ROLES[f.role][1],pts});
+    }
+  }
+  out.sort((a,b)=>CAT.indexOf(a.role)-CAT.indexOf(b.role));
+  out.forEach((m,i)=>m.no=i+1);
+  const T=out.find(m=>m.role==='temp'&&m.pts.length&&!/F/.test(m.unit||''));
+  const H=T&&(out.find(m=>m.role==='hum'&&m.src===T.src&&m.pts.length)||out.find(m=>m.role==='hum'&&m.pts.length));
+  if(T&&H){const hmap=new Map(H.pts.map(p=>[p.t,p.y])),pts=[];for(const p of T.pts){const h=hmap.get(p.t);if(h==null)continue;const svp=.6108*Math.exp(17.27*p.y/(p.y+237.3));pts.push({t:p.t,y:+(svp*(1-clamp(h,0,100)/100)).toFixed(2)})}
+    if(pts.length)out.push({id:'vpd',src:T.src,f:{key:'vpd'},role:'vpd',crop:'farm',label:'Vapour pressure deficit',unit:'kPa',pts,no:null})}
+  return out;
+}
+const pick=(ms,role,crop)=>ms.find(m=>m.role===role&&m.crop===crop&&m.pts.length)||ms.find(m=>m.role===role&&m.crop==='farm'&&m.pts.length)||ms.find(m=>m.role===role&&m.pts.length);
+function atOrBefore(pts,t){let lo=0,hi=pts.length-1,ans=null;while(lo<=hi){const mid=(lo+hi)>>1;if(pts[mid].t<=t){ans=pts[mid];lo=mid+1}else hi=mid-1}return ans}
+function nearest(pts,t){let lo=0,hi=pts.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(pts[mid].t<t)lo=mid+1;else hi=mid}const a=pts[lo],b=pts[lo-1];return b&&Math.abs(b.t-t)<Math.abs(a.t-t)?b:a}
+function slope(pts,span){const t1=last(pts).t,w=pts.filter(p=>p.t>=t1-span);if(w.length<3)return null;const mt=w.reduce((a,p)=>a+p.t,0)/w.length,my=w.reduce((a,p)=>a+p.y,0)/w.length;let nu=0,de=0;for(const p of w){nu+=(p.t-mt)*(p.y-my);de+=(p.t-mt)**2}return de?nu/de*36e5:null}
+function zonesOf(ms){
+  const soils=ms.filter(m=>m.role==='soil'),cnt={};
+  soils.forEach(m=>cnt[m.crop]=(cnt[m.crop]||0)+1);
+  return soils.map((m,i)=>{const z={i,m,crop:m.crop,name:CROPS[m.crop][0]+(cnt[m.crop]>1?' · sensor '+m.no:''),lim:lims(m.crop)};return Object.assign(z,decideZone(z,ms))});
+}
+function decideZone(z,ms){
+  const st=S.settings,m=z.m,[lo,hi]=z.lim;
+  if(!m.pts.length)return{lv:'idle',title:'No readings yet',short:'Waiting for this sensor’s first reading.',cur:null};
+  const L=last(m.pts),cur=L.y;
+  if(m.raw&&cur>100)return{lv:'idle',title:'Calibrate this sensor',short:`It reads ${fmt(cur)}, a raw value. Enter its dry and wet readings under Data sources › Keys and calibration.`,cur:null,t:L.t};
+  const rate=slope(m.pts,3*36e5);
+  const pumpM=pick(ms,'pump',z.crop),pumpOn=!!(pumpM&&last(pumpM.pts).y>0);
+  const rainM=pick(ms,'rain',z.crop),rain=!!(rainM&&rainM.pts.some(p=>p.t>=last(rainM.pts).t-36e5&&p.y>0));
+  const flow=pick(ms,'flow',z.crop),fr=flow&&[...flow.pts].reverse().find(p=>p.y>0);
+  const mid=(lo+hi)/2,mm=Math.max(0,mid-cur)/100*st.depth*10,litres=mm*st.area;
+  let lv,title,short;
+  if(rain&&cur<hi){lv='rain';title='Skip — rain';short='Rain was sensed in the last hour. Let it soak in.'}
+  else if(cur<lo){lv=pumpOn?'running':'irrigate';title=pumpOn?'Watering now':'Water now';short=`Apply about ${Math.round(litres).toLocaleString()} L (${fmt(mm,1)} mm)${fr?`, about ${hrs(litres/fr.y/60)} at ${fmt(fr.y)} L/min`:''}.`}
+  else if(cur>hi){lv='wet';title=pumpOn?'Turn the pump off':'Too wet';short='Above the upper limit; extra water drains past the roots.'}
+  else{lv=pumpOn?'running':'hold';title=pumpOn?'Watering · in range':'In range';short=rate!=null&&rate<-.05?`Drying ${fmt(-rate,2)}% per hour; reaches ${fmt(lo)}% in about ${hrs((cur-lo)/-rate)}.`:'Moisture is holding steady.'}
+  if(Date.now()-L.t>2*36e5)short+=` Last reading ${ago(L.t)}.`;
+  return{lv,title,short,cur,rate,pumpOn,t:L.t};
+}
+function farmNotes(ms){
+  const st=S.settings,out=[],tank=pick(ms,'tank','farm'),temp=pick(ms,'temp','farm'),vpd=ms.find(m=>m.role==='vpd');
+  if(tank&&last(tank.pts).y<st.tankMin)out.push(`Tank is at ${fmt(last(tank.pts).y)}%. Refill before a long run.`);
+  if(temp&&last(temp.pts).y>st.tempMax)out.push(`Air is ${valTxt(temp,last(temp.pts).y)}. Water early morning or evening to cut evaporation.`);
+  else if(vpd&&last(vpd.pts).y>1.6)out.push(`Air is dry (VPD ${fmt(last(vpd.pts).y,2)} kPa), so crops are losing water quickly.`);
+  return out;
+}
+function overall(ms,zs){
+  const src=S.sources,empty=src.filter(s=>s.status==='ok'&&!hasData(s));
+  const latest=Math.max(0,...ms.filter(m=>m.pts.length).map(m=>last(m.pts).t));
+  const sub=(src.length?src.map(s=>s.name).join(' + '):'')+(S.settings.demo?(src.length?' + ':'')+'Farm node 1 · demo data':'')+(latest?` · updated ${ago(latest)}`:'');
+  if(!zs.length){
+    if(empty.length)return{title:'No readings in your channel yet',sub,lines:[`${empty.map(s=>'“'+esc(s.name)+'”').join(', ')} answered, but has never received a reading from a device.`,'Check that the device sends to this channel with its Write API key, gets a reply above 0 from ThingSpeak, and waits at least 15 seconds between sends.']};
+    if(S.blocked&&src.some(s=>!hasData(s)))return{title:'Paste your data to see it here',sub,lines:['Claude’s preview can’t fetch live data. Follow the steps in the yellow bar above, or open the dashboard file outside Claude.']};
+    if(!src.length&&!S.settings.demo)return{title:'Search a channel to begin',sub,lines:['Type your ThingSpeak channel ID in the search bar above.']};
+    return{title:'No soil moisture sensor yet',sub,lines:['Under Data sources, set a field to “Soil moisture” and pick its crop to get watering advice.']};
+  }
+  const n=zs.length,need=zs.filter(z=>z.lv==='irrigate').length,wet=zs.filter(z=>z.lv==='wet').length,run=zs.some(z=>z.lv==='running');
+  const title=n===1?({'In range':'Moisture in range'})[zs[0].title]||zs[0].title:need?`${need} of ${n} beds need water`:wet?`${wet} of ${n} beds are too wet`:run?'Watering now':`All ${n} beds in range`;
+  return{title,sub,lines:[]};
+}
+
+/* ---------- farm map ---------- */
+const PLANTS={
+  tomato:'<circle cx="15" cy="14" r="10" fill="#2f8f3a"/><circle cx="9" cy="11" r="6" fill="#3aa346"/><circle cx="21" cy="12" r="6" fill="#3aa346"/><circle cx="11" cy="18" r="3.2" fill="#e0402f"/><circle cx="19" cy="17" r="3.2" fill="#e0402f"/>',
+  chilli:'<circle cx="15" cy="13" r="9" fill="#2f8f3a"/><circle cx="10" cy="10" r="5" fill="#3aa346"/><ellipse cx="11" cy="20" rx="2.2" ry="5.5" fill="#d93025" transform="rotate(-20 11 20)"/><ellipse cx="19" cy="20" rx="2.2" ry="5.5" fill="#d93025" transform="rotate(20 19 20)"/>',
+  rice:'<g stroke="#5aa645" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M15 27V8M15 27L8 10M15 27L22 10M15 27L4 15M15 27L26 15"/></g>',
+  wheat:'<g stroke="#c9a13b" stroke-width="2.2" stroke-linecap="round"><path d="M15 28V6M9 28L7 9M21 28L23 9"/></g><g fill="#e0b84a"><ellipse cx="15" cy="7" rx="2.6" ry="5"/><ellipse cx="7" cy="9" rx="2.4" ry="4.5"/><ellipse cx="23" cy="9" rx="2.4" ry="4.5"/></g>',
+  maize:'<g stroke="#3d9a3f" stroke-width="3" stroke-linecap="round" fill="none"><path d="M15 28V3M15 18C9 14 6 9 4 6M15 14C21 10 24 7 27 4M15 23C10 21 7 19 4 18"/></g><ellipse cx="18" cy="16" rx="2.5" ry="5" fill="#f2c94c"/>',
+  cotton:'<circle cx="15" cy="16" r="9" fill="#3d8f3a"/><circle cx="10" cy="11" r="4.5" fill="#fff"/><circle cx="20" cy="12" r="4.5" fill="#fff"/><circle cx="15" cy="19" r="4.5" fill="#fff"/>',
+  sugarcane:'<g stroke="#4f9e3c" stroke-width="3.2" stroke-linecap="round"><path d="M9 28V4M15 28V2M21 28V5"/></g><g stroke="#2f7a2c" stroke-width="1.6"><path d="M7 12h4M7 20h4M13 9h4M13 17h4M19 13h4M19 21h4"/></g>',
+  veg:'<g fill="#47ad4f"><ellipse cx="15" cy="8" rx="5" ry="7"/><ellipse cx="8" cy="15" rx="7" ry="5"/><ellipse cx="22" cy="15" rx="7" ry="5"/><ellipse cx="11" cy="22" rx="6" ry="5"/><ellipse cx="19" cy="22" rx="6" ry="5"/></g><circle cx="15" cy="16" r="4" fill="#8bd17c"/>',
+  custom:'<g fill="#3aa346"><ellipse cx="10" cy="14" rx="7" ry="4" transform="rotate(-30 10 14)"/><ellipse cx="20" cy="14" rx="7" ry="4" transform="rotate(30 20 14)"/></g><path d="M15 27V12" stroke="#2f8f3a" stroke-width="2.5"/>'
+};
+const PLANT_DEFS=Object.entries(PLANTS).map(([k,v])=>`<symbol id="p-${k}" viewBox="0 0 30 30">${v}</symbol>`).join('');
+function soilCol(p){if(p==null)return '#a98a6a';const t=clamp(p,0,100)/100,a=[206,166,114],b=[84,52,28];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`}
+function placeOf(m,zs){
+  if(m.role==='soil'){const i=zs.findIndex(z=>z.m===m);return{bed:i,where:`Bed ${i+1} · ${CROPS[zs[i].crop][0]}`}}
+  if(m.role==='tank')return{spot:'tank',where:'Water tank'};
+  if(m.role==='flow')return{spot:'flow',where:'Main pipe'};
+  if(m.role==='pump'&&m.crop!=='farm'){let i=zs.findIndex(z=>z.crop===m.crop);if(i>=0)return{bed:i,valve:true,where:`Bed ${i+1} · ${CROPS[zs[i].crop][0]} valve`}}
+  if(m.role==='pump')return{spot:'pump',where:'Pump house'};
+  if(m.crop!=='farm'||SOILISH.includes(m.role)){let i=zs.findIndex(z=>z.crop===m.crop);if(i<0)i=0;if(zs.length)return{bed:i,where:`Bed ${i+1} · ${CROPS[zs[i].crop][0]}`};return{bed:0,where:'Field'}}
+  return{spot:'mast',where:'Weather mast'};
+}
+function renderMap(ms,zs){
+  const W=1000,H=560,bx=290,bw=694,by=18,bh=524,gap=14,mx=262,py=232;
+  const N=Math.max(1,zs.length),bedH=(bh-gap*(N-1))/N;
+  const beds=[];for(let i=0;i<N;i++)beds.push({x:bx,y:by+i*(bedH+gap),w:bw,h:bedH,z:zs[i]||null});
+  const pumps=ms.filter(m=>m.role==='pump'&&m.pts.length),mainP=pumps.find(m=>m.crop==='farm'),pumpOn=mainP?last(mainP.pts).y>0:pumps.some(m=>last(m.pts).y>0);
+  const rainM=ms.find(m=>m.role==='rain'&&m.pts.length),raining=!!(rainM&&last(rainM.pts).y>0&&Date.now()-last(rainM.pts).t<3*36e5);
+  const tankM=ms.find(m=>m.role==='tank'&&m.pts.length),tankV=tankM?clamp(last(tankM.pts).y,0,100):null;
+  const latest=Math.max(0,...ms.filter(m=>m.pts.length).map(m=>last(m.pts).t)),fresh=Date.now()-latest<15*6e4;
+  const hr=new Date().getHours(),night=hr<6||hr>=19,flowC=RM?'':' class="flow"';
+  let s=`<defs>${PLANT_DEFS}<pattern id="gp" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M4 20l2-6M12 22l1-7M19 19l2-5" stroke="rgba(0,0,0,.13)" stroke-width="2" stroke-linecap="round"/></pattern><pattern id="rp" width="26" height="36" patternUnits="userSpaceOnUse"><path d="M6 0l-4 12M19 18l-4 12" stroke="rgba(190,220,255,.8)" stroke-width="2" stroke-linecap="round"/>${RM?'':'<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-12 36" dur=".5s" repeatCount="indefinite"/>'}</pattern><clipPath id="tc"><rect x="39" y="23" width="122" height="124" rx="11"/></clipPath></defs>`;
+  s+=`<rect width="${W}" height="${H}" fill="var(--grass)"/><rect width="${W}" height="${H}" fill="url(#gp)"/><rect x="214" y="0" width="24" height="${H}" fill="var(--walk)"/>`;
+  const rowsY=[];
+  beds.forEach(b=>{const rows=clamp(Math.floor((b.h-40)/52),1,5),top=b.y+40,bot=b.y+b.h-12,step=(bot-top)/rows;b.rows=[];for(let r=0;r<rows;r++){const yy=top+step*(r+.5);b.rows.push(yy);rowsY.push(yy)}b.sz=34*clamp(step/52,.55,1)});
+  const mTop=Math.min(py,...rowsY.map(y=>y+beds[0].sz*.45)),mBot=Math.max(py,...rowsY.map(y=>y+beds[0].sz*.45));
+  const pipe=(d,w)=>`<path d="${d}" fill="none" stroke="#5d6a74" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`+(pumpOn?`<path d="${d}" fill="none" stroke="#8fd0ff" stroke-width="${w-4}" stroke-linecap="round"${flowC}/>`:'');
+  beds.forEach((b,i)=>{
+    const z=b.z,cur=z?z.cur:null,col=z?LVC[z.lv]:'#8a948f',crop=z?z.crop:'custom',vm=ms.find(x=>x.role==='pump'&&z&&x.crop===z.crop&&x.pts.length),bedOn=vm?last(vm.pts).y>0:pumpOn;
+    s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="14" fill="${soilCol(cur)}" stroke="${col}" stroke-width="4"/>`;
+    let plants='';const sz=b.sz,cols=Math.max(1,Math.floor((b.w-60)/(46*sz/34)));
+    for(const yy of b.rows){
+      const dy=yy+sz*.45;
+      s+=`<path d="M${mx} ${dy}H${b.x+b.w-16}" stroke="#2f3b44" stroke-width="3" opacity=".6" fill="none"/>`+(bedOn?`<path d="M${mx} ${dy}H${b.x+b.w-16}" stroke="#8fd0ff" stroke-width="2.5" fill="none"${flowC}/>`:'');
+      for(let c=0;c<cols;c++){const xx=cols===1?b.x+b.w/2:b.x+30+c*(b.w-60)/(cols-1);plants+=`<use href="#p-${crop}" x="${(xx-sz/2).toFixed(1)}" y="${(yy-sz/2).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}"/>`}
+    }
+    s+=`<g${z&&z.lv==='irrigate'?' class="wilt"':''}>${plants}</g>`;
+    const lab=z?`Bed ${i+1} · ${CROPS[crop][0]}${cur!=null?' · '+fmt(cur)+'%':''}`:'Field · no soil moisture sensor';
+    s+=`<g transform="translate(${b.x+12} ${b.y+9})"><rect width="${lab.length*8.1+34}" height="28" rx="8" fill="rgba(12,20,16,.8)"/><circle cx="15" cy="14" r="6" fill="${col}"/><text x="28" y="19" class="bl">${esc(lab)}</text></g>`;
+  });
+  s+=pipe(`M100 147V206`,8)+pipe(`M126 ${py}H${mx}`,8)+pipe(`M${mx} ${mTop}V${mBot}`,8);
+  s+=`<rect x="36" y="20" width="128" height="130" rx="14" fill="#e3ebf1" stroke="#5b6b78" stroke-width="3"/>`;
+  if(tankV!=null){const th=124*tankV/100,ty=147-th;s+=`<g clip-path="url(#tc)"><rect x="30" y="${ty}" width="140" height="${th+6}" fill="#3d8fe0"/><path${RM?'':' class="wave"'} d="M20 ${ty+2}q15 -7 30 0t30 0t30 0t30 0t30 0t30 0t30 0v10h-210z" fill="#72b4f2"/></g>`}
+  s+=`<text x="100" y="${tankV!=null?92:94}" text-anchor="middle" class="tl">${tankV!=null?fmt(tankV)+'%':'Tank'}</text>`;
+  s+=`<circle cx="100" cy="${py}" r="27" fill="#2c3a44" stroke="#5d6a74" stroke-width="3"/><g${pumpOn&&!RM?' class="spin"':''}>${[0,120,240].map(a=>`<ellipse cx="100" cy="${py-10}" rx="5" ry="11" transform="rotate(${a} 100 ${py})" fill="${pumpOn?'#8fd0ff':'#9aa5ae'}"/>`).join('')}</g><circle cx="100" cy="${py}" r="4" fill="#e3ebf1"/><text x="100" y="${py+46}" text-anchor="middle" class="ul">${pumpOn?'Pump on':'Pump off'}</text>`;
+  s+=`<rect x="36" y="296" width="128" height="58" rx="10" fill="#1d2a24" stroke="#3d5a4b" stroke-width="2"/>${[0,1,2,3,4].map(k=>`<path d="M${54+k*23} 296v-7M${54+k*23} 354v7" stroke="#9aa5ae" stroke-width="3"/>`).join('')}<text x="100" y="322" text-anchor="middle" class="ct">Controller</text><text x="100" y="340" text-anchor="middle" class="cs">ESP8266 / ESP32</text><circle cx="150" cy="306" r="4" fill="${fresh?'#23c48e':'#6d7a84'}"/>`;
+  s+=`<g class="${RM?'':'wifi'}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(176 300)"><path d="M0 -4a8 8 0 0 1 8 8"/><path d="M0 -12a16 16 0 0 1 16 16"/><path d="M0 -20a24 24 0 0 1 24 24"/></g>`;
+  s+=`<path d="M46 548V398" stroke="#5b6b78" stroke-width="5" stroke-linecap="round"/><path d="M32 402h28" stroke="#5b6b78" stroke-width="4" stroke-linecap="round"/><text x="20" y="386" class="ul">Weather mast</text>`;
+  if(night)s+=`<rect width="${W}" height="${H}" fill="#0b1830" opacity=".25"/>`;
+  if(raining)s+=`<rect width="${W}" height="${H}" fill="url(#rp)"/>`;
+  const slots=[[46,422],[46,458],[46,494],[46,530],[150,422],[150,458],[150,494],[150,530]];let si=0;const used=new Set(),perBed={};
+  for(const m of ms){
+    if(m.no==null)continue;const pl=placeOf(m,zs);let x,y;
+    if(pl.bed!=null){const b=beds[Math.min(pl.bed,beds.length-1)];if(pl.valve){x=b.x+24}else if(m.role==='soil'){x=b.x+b.w*.6}else{const k=perBed[pl.bed]=(perBed[pl.bed]||0)+1;x=b.x+b.w*Math.min(.92,.6+.11*k)}y=b.y+b.h/2}
+    else if(pl.spot==='tank'){x=150;y=34}else if(pl.spot==='flow'){x=196;y=py}else if(pl.spot==='pump'){x=124;y=py-26}else{[x,y]=slots[si++%slots.length]}
+    while(used.has(Math.round(x)+','+Math.round(y)))y+=34;used.add(Math.round(x)+','+Math.round(y));
+    const live=m.pts.length&&Date.now()-last(m.pts).t<15*6e4,v=m.pts.length?valTxt(m,last(m.pts).y):'—',tw=v.length*8.3+16,left=x+20+tw>996;
+    s+=`<g class="sm${live&&!RM?' live':''}" data-sid="${esc(m.id)}" tabindex="0" role="button" aria-label="${esc('Sensor '+m.no+', '+m.label+', '+v+'. Open its chart')}"><circle class="ring" cx="${x}" cy="${y}" r="15"/><circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="var(--btn)" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" class="sn">${m.no}</text><g transform="translate(${left?x-20-tw:x+20} ${y-13})"><rect width="${tw}" height="26" rx="7" fill="rgba(12,20,16,.84)"/><text x="8" y="18" class="sv">${esc(v)}</text></g></g>`;
+  }
+  if(raining)s+=`<g transform="translate(${W-128} 14)"><rect width="114" height="30" rx="15" fill="rgba(12,20,16,.8)"/><text x="57" y="20" text-anchor="middle" class="bl">Raining</text></g>`;
+  $('#map').innerHTML=s;
+}
+function renderSensorList(ms,zs){
+  const list=ms.filter(m=>m.no!=null);
+  $('#sensorList').innerHTML=list.map(m=>{const pl=placeOf(m,zs);return `<li data-sid="${esc(m.id)}" tabindex="0" role="button" aria-label="${esc('Sensor '+m.no+', '+m.label+'. Open its chart')}"><span class="nb">${m.no}</span><div><b>${esc(m.label)}</b><small>${esc(pl.where)}${m.pts.length?' · '+esc(ago(last(m.pts).t)):''}</small></div><span class="v">${esc(m.pts.length?valTxt(m,last(m.pts).y):'—')}</span></li>`}).join('');
+}
+function renderZones(zs,ov,notes){
+  let h='';
+  if(!zs.length)h=`<ul class="notes">${ov.lines.map(l=>`<li>${l}</li>`).join('')}</ul>`;
+  else h=zs.map(z=>`<article class="zc" style="--zc:${LVC[z.lv]}"><header><span class="bn">Bed ${z.i+1} · sensor ${z.m.no}</span>${chip(z.lv)}</header><h3>${esc(z.name)}</h3><div class="zrow"><div class="zbar" aria-hidden="true"><span style="bottom:${z.lim[0]}%;height:${z.lim[1]-z.lim[0]}%"></span><i style="height:${clamp(z.cur??0,0,100)}%"></i></div><div><p class="zv">${z.cur==null?'—':fmt(z.cur)+'%'}</p><p class="zt">${esc(z.title)}</p><p class="m">${esc(z.short)}</p><p class="m">Target ${fmt(z.lim[0])}–${fmt(z.lim[1])}%</p></div></div></article>`).join('');
+  if(notes.length)h+=`<ul class="notes">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
+  $('#zones').innerHTML=h;
+}
+
+/* ---------- Blynk dashboard ---------- */
+const GA=v=>150+240*v,gp=(a,r)=>[60+r*Math.cos(a*Math.PI/180),58+r*Math.sin(a*Math.PI/180)].map(n=>n.toFixed(2)).join(' ');
+const arc=(a1,a2,r)=>`M${gp(a1,r)}A${r} ${r} 0 ${a2-a1>180?1:0} 1 ${gp(a2,r)}`;
+const GL=2*Math.PI*44*240/360;
+function gaugeRange(m){const r=m.role,ys=m.pts.map(p=>p.y),mx=Math.max(...ys),mn=Math.min(...ys);
+  if(['soil','hum','tank'].includes(r))return[0,100];if(r==='temp'||r==='soilTemp')return /F/.test(m.unit||'')?[30,120]:[0,50];if(r==='vpd')return[0,3];if(r==='ph')return[0,14];
+  return[Math.min(0,mn),ceilNice(Math.max(mx,1)*1.15)]}
+const pinTag=m=>m.role==='vpd'?'calc':m.src.kind==='ts'?String(m.f.key).replace('field','F'):m.src.kind==='blynk'?String(m.f.key).toUpperCase():'V'+DEMO.fields.indexOf(m.f);
+function widgetItems(ms,zs){
+  const it=[];
+  for(const m of ms){
+    if(!m.pts.length)continue;const L=last(m.pts).y,z=zs.find(z=>z.m===m),b={k:m.id,title:(m.no?'#'+m.no+' ':'')+m.label+cropTag(m),pin:pinTag(m),m};
+    if(m.role==='pump'&&m.crop!=='farm')it.push({...b,type:'switch',on:L>0,ctl:canSwitch(m)});
+    else if(m.role==='pump')it.push({...b,type:'switch',on:L>0,ctl:canSwitch(m)},{...b,k:m.id+'-led',title:(m.no?'#'+m.no+' ':'')+m.label+' LED',type:'led',on:L>0,lc:'#23c48e',txt:L>0?'Running':'Stopped'});
+    else if(m.role==='rain'&&isBin(m))it.push({...b,type:'led',on:L>0,lc:'#04c0f8',txt:L>0?'Raining':'Dry'});
+    else if(m.role==='tank')it.push({...b,type:'level',v:clamp(L,0,100),txt:valTxt(m,L)});
+    else if(['soil','temp','hum','soilTemp','ph'].includes(m.role))it.push({...b,type:'gauge',v:L,rng:gaugeRange(m),col:GC[m.role]||'#23c48e',lim:z?z.lim:null});
+    else it.push({...b,type:'value',txt:fmt(L),unit:m.unit||''});
+  }
+  return it;
+}
+function wTile(it){
+  const h=`<header><h3>${esc(it.title)}</h3><span class="pin">${esc(it.pin)}</span></header>`;
+  if(it.type==='gauge'){const [a,b]=it.rng;let band='';if(it.lim){const f=v=>clamp((v-a)/(b-a),0,1);band=`<path d="${arc(GA(f(it.lim[0])),GA(f(it.lim[1])),53)}" fill="none" stroke="#23c48e" stroke-width="3" stroke-linecap="round" opacity=".85"/>`}
+    return `<div class="wt" data-w="${esc(it.k)}">${h}<svg class="g" viewBox="0 0 120 100" aria-hidden="true"><path class="gbg" d="${arc(150,390,44)}" fill="none" stroke-width="10" stroke-linecap="round"/>${band}<path class="garc" d="${arc(150,390,44)}" fill="none" stroke="${it.col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${GL.toFixed(1)}" stroke-dashoffset="${GL.toFixed(1)}"/><text x="60" y="62" text-anchor="middle" class="gv">—</text><text x="60" y="78" text-anchor="middle" class="gu">${esc(it.m.unit||'')}</text><text x="24" y="97" text-anchor="middle" class="gm">${esc(tickFmt(a))}</text><text x="96" y="97" text-anchor="middle" class="gm">${esc(tickFmt(b))}</text></svg></div>`}
+  if(it.type==='led')return `<div class="wt" data-w="${esc(it.k)}">${h}<div class="led"></div><p class="wv"></p></div>`;
+  if(it.type==='level')return `<div class="wt" data-w="${esc(it.k)}">${h}<div class="lvl"><i style="height:0"></i></div><p class="wv"></p></div>`;
+  if(it.type==='value')return `<div class="wt" data-w="${esc(it.k)}">${h}<p class="bv"><span class="bvn">—</span><span class="bvu">${esc(it.unit)}</span></p></div>`;
+  return `<div class="wt" data-w="${esc(it.k)}">${h}<button type="button" class="sw" data-pump="${esc(it.k)}" aria-pressed="false" aria-label="Pump switch"${it.ctl?'':' disabled'}></button><p class="wv"></p><p class="wn">${it.ctl?'':'Read only. Add a Write API key to switch it.'}</p><p class="wn pm"></p></div>`;
+}
+function updWidgets(items){
+  for(const it of items){const el=document.querySelector(`[data-w="${CSS.escape(it.k)}"]`);if(!el)continue;
+    if(it.type==='gauge'){const [a,b]=it.rng,f=clamp((it.v-a)/(b-a),0,1);el.querySelector('.garc').style.strokeDashoffset=(GL*(1-f)).toFixed(1);el.querySelector('.gv').textContent=fmt(it.v)}
+    else if(it.type==='led'){const l=el.querySelector('.led');l.style.setProperty('--lc',it.lc);l.classList.toggle('on',!!it.on);el.querySelector('.wv').textContent=it.txt}
+    else if(it.type==='level'){el.querySelector('.lvl i').style.height=it.v+'%';el.querySelector('.wv').textContent=it.txt}
+    else if(it.type==='value'){const n=el.querySelector('.bvn');n.textContent=it.txt;n.style.fontSize=it.txt.length>6?'26px':it.txt.length>4?'32px':''}
+    else{const b=el.querySelector('.sw');b.setAttribute('aria-pressed',String(it.on));el.querySelector('.wv').textContent=it.on?'On':'Off';el.querySelector('.pm').innerHTML=S.pumpFor===it.k?S.pumpMsg:''}}
+}
+function renderWidgets(ms,zs){
+  const items=widgetItems(ms,zs),sig=items.map(i=>i.k+i.type+(i.rng||'')).join('|'),host=$('#wgrid');
+  if(!items.length){host.innerHTML='<p class="m">Widgets appear once readings arrive.</p>';S.wSig='';return}
+  if(sig!==S.wSig){host.innerHTML=items.map(wTile).join('');S.wSig=sig;requestAnimationFrame(()=>requestAnimationFrame(()=>updWidgets(items)))}else updWidgets(items);
+}
+function events(ms){
+  const ev=[];
+  for(const m of ms.filter(m=>m.role==='pump'||(m.role==='rain'&&isBin(m)))){let prev=null;for(const p of m.pts.slice(-800)){const on=p.y>0;if(prev!==null&&on!==prev)ev.push({t:p.t,lv:m.role==='pump'?(on?'water':'idle'):(on?'rain':'idle'),txt:m.role==='pump'?`#${m.no} ${m.label} switched ${on?'ON':'OFF'}`:`#${m.no} ${m.label}: ${on?'rain started':'rain stopped'}`});prev=on}}
+  for(const a of S.alerts.slice(0,30))ev.push({t:a.t,lv:a.lv==='good'?'good':a.lv==='crit'?'crit':'warn',txt:a.txt});
+  return ev.sort((a,b)=>b.t-a.t).slice(0,40);
+}
+function renderBlynk(ms,zs){
+  const bl=S.sources.find(s=>s.kind==='blynk'),ts=S.sources.find(s=>s.kind==='ts');
+  const latest=Math.max(0,...ms.filter(m=>m.pts.length).map(m=>last(m.pts).t)),fresh=latest&&Date.now()-latest<10*6e4;
+  let name,online,meta;
+  if(bl){name=bl.name;online=bl.online!=null&&!bl.manual?bl.online:!!fresh;meta=`Blynk device · server ${hostOK(bl.server)}`}
+  else if(ts){name=ts.name;online=!!fresh;meta=`ThingSpeak channel ${ts.channelId}, shown in a Blynk-style layout`}
+  else if(S.settings.demo){name='Farm node 1';online=true;meta='ESP32 · drip irrigation · demo data'}
+  else{name='No device yet';online=false;meta='Search a channel or paste a Blynk link at the top'}
+  $('#bxHead').innerHTML=`<div class="bav"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M12 13c-4 0-6-2.5-6-5.5 3.6 0 6 1.9 6 5.5zM12 11c0-3.6 2.4-5.5 6-5.5 0 3-2 5.5-6 5.5z" fill="#fff"/></svg></div><div class="bnm"><b>${esc(name)}</b><span>${esc(meta)}</span></div><span class="bst${online?' on':''}"><i></i>${online?'Online':'Offline'}</span><span class="m">${latest?'Last data '+esc(ago(latest)):'No data yet'}</span>`;
+  renderWidgets(ms,zs);
+  const ev=events(ms);
+  const term=$('#term'),lines=ev.slice(0,24).reverse().map(e=>`<span>[${dayLbl(e.t)} ${hm(e.t)}]</span> ${esc(e.txt)}`);
+  const vals=ms.filter(m=>m.no&&m.pts.length).map(m=>`<span>[${hm(last(m.pts).t)}]</span> ${esc(pinTag(m))} ${esc(m.label)} = ${esc(valTxt(m,last(m.pts).y))}`);
+  term.innerHTML=(lines.length?lines.join('\n')+'\n':'')+'<span>── latest values ──</span>\n'+(vals.join('\n')||'waiting for data…');term.scrollTop=term.scrollHeight;
+  $('#tline').innerHTML=ev.length?ev.map(e=>`<li>${svgI(e.lv==='water'?'water':e.lv==='rain'?'rain':e.lv==='good'?'good':e.lv==='crit'?'crit':e.lv==='idle'?'idle':'warn',COL[e.lv==='rain'?'water':e.lv]||COL.idle)}<time>${fullTime(e.t)}</time><span>${esc(e.txt)}</span></li>`).join(''):'<li><span class="m">No events yet. Pump switches, rain and alerts appear here.</span></li>';
+  const rows=ms.filter(m=>m.no||m.role==='vpd');
+  $('#dstreams').innerHTML=rows.length?`<table class="dst"><thead><tr><th>Pin</th><th>Datastream</th><th>Value</th><th>Min</th><th>Max</th><th>Updated</th></tr></thead><tbody>${rows.map(m=>{const ys=m.pts.map(p=>p.y);return `<tr><td><span class="pin">${esc(pinTag(m))}</span></td><td>${m.no?'#'+m.no+' ':''}${esc(m.label+cropTag(m))}</td><td><b>${esc(m.pts.length?valTxt(m,last(m.pts).y):'—')}</b></td><td>${ys.length?esc(fmt(Math.min(...ys))):'—'}</td><td>${ys.length?esc(fmt(Math.max(...ys))):'—'}</td><td>${m.pts.length?esc(ago(last(m.pts).t)):'—'}</td></tr>`}).join('')}</tbody></table>`:'<p class="m">No datastreams yet.</p>';
+  for(const b of document.querySelectorAll('#bkRange button'))b.setAttribute('aria-pressed',String(b.dataset.r===S.settings.bkRange));
+}
+
+/* ---------- charts ---------- */
+const CH=[];
+const chLimits=m=>m.role==='soil'?(S.zs.find(z=>z.m===m)||{}).lim||[]:m.role==='temp'?[S.settings.tempMax]:m.role==='tank'?[S.settings.tankMin]:[];
+function onSpans(pts,t0,t1){const out=[];let a=null;for(const p of pts){if(p.y>0&&a==null)a=p.t;else if(p.y<=0&&a!=null){out.push([a,p.t]);a=null}}if(a!=null)out.push([a,last(pts).t]);return out.filter(([x,y])=>y>=t0&&x<=t1).map(([x,y])=>[Math.max(x,t0),Math.min(y,t1)])}
+function renderCharts(ms,zs){
+  const list=ms.filter(m=>m.pts.length),host=$('#charts');
+  for(const b of document.querySelectorAll('#range button'))b.setAttribute('aria-pressed',String(b.dataset.r===S.settings.range));
+  CH.length=0;
+  if(!list.length){host.innerHTML='<p class="empty-note">Charts appear once readings arrive.</p>';return}
+  const tEnd=Math.max(...list.map(m=>last(m.pts).t)),span=RANGES[S.settings.range]??864e5;
+  S.win=[span===Infinity?Math.min(...list.map(m=>m.pts[0].t)):tEnd-span,tEnd];
+  const entries=[];
+  const zz=zs.filter(z=>z.m.pts.length);
+  if(zz.length>1)entries.push({multi:true,title:'Soil moisture by bed',series:zz.slice(0,6).map((z,i)=>({m:z.m,name:`${z.m.no} · ${CROPS[z.crop][0]}`,col:`var(--s${i+1})`}))});
+  for(const m of list)entries.push({m,title:(m.no?m.no+' · ':'')+m.label+cropTag(m)});
+  host.innerHTML=entries.map((e,i)=>`<article class="cc${e.multi?' wide':''}" id="chart-${i}"${e.multi?'':` data-mid="${esc(e.m.id)}"`}><header><h3>${esc(e.title)}</h3>${e.multi?'':`<span class="src">${esc(e.m.src.name)} · ${esc(fieldTag(e.m))}</span>${tsLink(e.m)?`<a class="fl" href="${esc(tsLink(e.m))}" target="_blank" rel="noopener">Open on ThingSpeak</a>`:''}`}<b id="cv-${i}"></b></header>${e.multi?`<div class="lg">${e.series.map(s=>`<span><i style="background:${s.col}"></i>${esc(s.name)}</span>`).join('')}</div>`:''}<div class="cw"><svg class="cs" data-i="${i}" role="img" aria-label="${esc(e.title)} over time"></svg><div class="tip" hidden></div></div></article>`).join('');
+  entries.forEach((e,i)=>CH.push(Object.assign(e,{i,svg:host.querySelector(`svg[data-i="${i}"]`)})));
+  const bs=[...zs.filter(z=>z.m.pts.length).map(z=>({m:z.m,name:`${z.m.no} · ${CROPS[z.crop][0]}`})),...ms.filter(m=>m.role==='hum'&&m.pts.length).map(m=>({m,name:`${m.no} · Humidity`}))].slice(0,6).map((s,k)=>Object.assign(s,{col:`var(--s${k+1})`}));
+  const bsvg=$('#bkSvg');
+  if(bs.length){const R={live:18e5,'1h':36e5,'6h':216e5,'1d':864e5,'1w':6048e5}[S.settings.bkRange]||864e5,te=Math.max(...bs.map(s=>last(s.m.pts).t)),i=CH.length;bsvg.dataset.i=i;
+    CH.push({multi:true,series:bs,win:[te-R,te],h:220,bid:'cv-bk',i,svg:bsvg,title:'SuperChart'});
+    $('#bkLg').innerHTML=bs.map(s=>`<span><i style="background:${s.col}"></i>${esc(s.name)}</span>`).join('')}
+  else{bsvg.removeAttribute('data-i');bsvg.innerHTML='';$('#bkLg').innerHTML='<span>No soil moisture or humidity readings yet.</span>'}
+  drawAll();
+}
+function plot(c){
+  const {svg}=c,[t0,t1]=c.win||S.win,w=svg.clientWidth||320,h=c.h||(c.multi?200:150),ml=44,mr=c.multi?128:12,mt=10,mb=24;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);c.X=null;
+  const ser=c.multi?c.series:[{m:c.m,col:'var(--water)'}];
+  for(const s of ser)s.pts=s.m.pts.filter(p=>p.t>=t0&&p.t<=t1);
+  c.pts=ser[0].pts;
+  if(!ser.some(s=>s.pts.length)){svg.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle">No readings in this time range</text>`;return}
+  const m=c.m,step=!c.multi&&(m.role==='pump'||(m.role==='rain'&&isBin(m)));
+  let lo=Infinity,hi=-Infinity;for(const s of ser)for(const p of s.pts){lo=Math.min(lo,p.y);hi=Math.max(hi,p.y)}
+  const lim=c.multi?[]:chLimits(m);for(const v of lim){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  if(step){lo=0;hi=1}else{if(hi-lo<1e-9){hi+=1;lo-=1}const pad=(hi-lo)*.1;lo-=pad;hi+=pad;if(c.multi||['soil','hum','tank'].includes(m.role)){lo=Math.max(lo,0);hi=Math.min(hi,100)}}
+  const X=t=>ml+(t-t0)/((t1-t0)||1)*(w-ml-mr),Y=v=>mt+(hi-v)/((hi-lo)||1)*(h-mt-mb);
+  let s='';
+  if(!c.multi&&m.role==='soil'&&lim.length===2){s+=`<rect x="${ml}" width="${w-ml-mr}" y="${Y(lim[1])}" height="${Math.max(0,Y(lim[0])-Y(lim[1]))}" fill="var(--good)" fill-opacity=".12"/><text x="${w-mr-2}" y="${Y(lim[1])+14}" text-anchor="end">target band</text>`;
+    const pm=S.ms.find(x=>x.role==='pump'&&x.src===m.src&&x.crop===m.crop&&x.pts.length)||S.ms.find(x=>x.role==='pump'&&x.src===m.src&&x.pts.length);if(pm)for(const [a,b] of onSpans(pm.pts,t0,t1))s+=`<rect x="${X(a)}" width="${Math.max(2,X(b)-X(a))}" y="${mt}" height="${h-mt-mb}" fill="var(--water)" fill-opacity=".16"/>`}
+  for(const v of (step?[0,1]:ticks(lo,hi,3))){const y=Y(v);s+=`<line x1="${ml}" x2="${w-mr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${ml-6}" y="${y+4}" text-anchor="end">${step?(v?(m.role==='pump'?'On':'Rain'):(m.role==='pump'?'Off':'Dry')):tickFmt(v)}</text>`}
+  if(!c.multi&&m.role!=='soil')for(const v of lim){const y=Y(v);s+=`<line x1="${ml}" x2="${w-mr}" y1="${y}" y2="${y}" stroke="var(--crit)" stroke-dasharray="5 4"/><text x="${w-mr}" y="${y-5}" text-anchor="end">alert ${fmt(v)}</text>`}
+  const nx=Math.max(2,Math.min(5,Math.floor((w-ml-mr)/90)));
+  for(let k=0;k<nx;k++){const t=t0+(t1-t0)*k/(nx-1);s+=`<text x="${X(t)}" y="${h-6}" text-anchor="${k===0?'start':k===nx-1?'end':'middle'}">${timeLbl(t,t1-t0)}</text>`}
+  const ends=[];
+  for(const se of ser){const pts=se.pts;if(!pts.length)continue;
+    const dts=[];for(let i=1;i<pts.length;i++)dts.push(pts[i].t-pts[i-1].t);dts.sort((a,b)=>a-b);const gap=Math.max((dts[dts.length>>1]||6e5)*6,9e5);
+    let d='';pts.forEach((p,i)=>{const x=X(p.t).toFixed(1),y=Y(p.y).toFixed(1);if(!i||p.t-pts[i-1].t>gap)d+=`M${x} ${y}`;else d+=step?`H${x}V${y}`:`L${x} ${y}`});
+    s+=`<path d="${d}" fill="none" stroke="${se.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const L=last(pts);s+=`<circle cx="${X(L.t)}" cy="${Y(L.y)}" r="4.5" fill="${se.col}" stroke="var(--bg)" stroke-width="2"/>`;ends.push({y:Y(L.y),x:X(L.t),name:se.name,col:se.col});
+  }
+  if(c.multi){ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;for(const e of ends)s+=`<text x="${e.x+8}" y="${e.y+4}" class="el">${esc(e.name.split(' · ')[1]||e.name)}</text>`}
+  s+=`<g class="x" visibility="hidden"><line y1="${mt}" y2="${h-mb}" stroke="var(--mute)" stroke-dasharray="3 3"/>${ser.map(se=>`<circle r="5" fill="${se.col}" stroke="var(--bg)" stroke-width="2"/>`).join('')}</g>`;
+  svg.innerHTML=s;Object.assign(c,{X,Y,w,ml,mr,t0,t1,ser});
+}
+function drawAll(){for(const c of CH)plot(c);syncCross()}
+function syncCross(){
+  for(const c of CH){
+    const g=c.svg.querySelector('g.x'),tip=c.svg.nextElementSibling,b=document.getElementById(c.bid||'cv-'+c.i);
+    if(!c.X){if(b)b.textContent='';if(tip)tip.hidden=true;continue}
+    const ref=c.ser.find(s=>s.pts.length).pts,p=S.hoverT!=null?nearest(ref,S.hoverT):null;
+    if(p){const x=c.X(p.t),ln=g.querySelector('line'),cs=g.querySelectorAll('circle');g.setAttribute('visibility','visible');ln.setAttribute('x1',x);ln.setAttribute('x2',x);
+      const vals=c.ser.map((se,k)=>{const q=se.pts.length?nearest(se.pts,S.hoverT):null;if(q){cs[k].setAttribute('cx',c.X(q.t));cs[k].setAttribute('cy',c.Y(q.y));cs[k].setAttribute('visibility','visible')}else cs[k].setAttribute('visibility','hidden');return q});
+      const txt=c.multi?c.ser.map((se,k)=>vals[k]?(se.name.split(' · ')[1]||se.name)+' '+fmt(vals[k].y)+'%':'').filter(Boolean).join(' · '):valTxt(c.m,vals[0].y);
+      b.textContent=c.multi?hm(p.t):txt+' · '+hm(p.t);
+      if(c.i===S.hoverI){tip.hidden=false;tip.textContent=fullTime(p.t)+' · '+txt;tip.style.left=clamp(x,90,c.w-90)+'px';tip.style.top=Math.max(-6,c.Y(vals[0]?vals[0].y:0)-46)+'px'}else tip.hidden=true}
+    else{g.setAttribute('visibility','hidden');tip.hidden=true;b.textContent=c.multi?'':valTxt(c.m,last(c.pts).y)}
+  }
+}
+function renderTable(ms){
+  const list=ms.filter(m=>m.pts.length);
+  if(!list.length){$('#table').innerHTML='<p class="m">No readings yet.</p>';return}
+  const ts=[...new Set(list.flatMap(m=>m.pts.slice(-40).map(p=>p.t)))].sort((a,b)=>b-a).slice(0,30);
+  const maps=list.map(m=>new Map(m.pts.slice(-400).map(p=>[p.t,p.y])));
+  $('#table').innerHTML=`<table class="tbl"><thead><tr><th>Time</th>${list.map(m=>`<th>${m.no?m.no+' · ':''}${esc(m.label)}${m.unit?' ('+esc(m.unit)+')':''}</th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr><td>${fullTime(t)}</td>${maps.map((mp,i)=>{const v=mp.get(t);return `<td>${v==null?'':esc(list[i].role==='pump'||(list[i].role==='rain'&&isBin(list[i]))?valTxt(list[i],v):fmt(v))}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- architecture and topology ---------- */
+const pk=(path,col,dur,begin)=>RM?'':`<circle r="4.5" fill="${col}"><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite" path="${path}"/></circle>`;
+const cut=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+function cloudShape(x,y,on,label,sub){return `<g opacity="${on?1:.4}"><path d="M${x-62} ${y+22}a22 22 0 0 1 4-43a32 32 0 0 1 60-10a26 26 0 0 1 46 14a20 20 0 0 1 14 39z" fill="var(--bg)" stroke="${on?'var(--s1)':'var(--line)'}" stroke-width="2.5"/><text x="${x}" y="${y+2}" text-anchor="middle" class="t1">${esc(label)}</text><text x="${x}" y="${y+18}" text-anchor="middle" class="t2">${esc(sub)}</text></g>`}
+function renderSystem(ms){
+  const sens=ms.filter(m=>m.no!=null&&m.role!=='pump'),acts=ms.filter(m=>m.role==='pump');
+  const kinds={ts:S.sources.some(s=>s.kind==='ts'),blynk:S.sources.some(s=>s.kind==='blynk'),demo:S.settings.demo};
+  const lastOf=k=>{let t=0;for(const s of S.sources)if(s.kind===k){const d=S.data[s.id]||[];if(d.length)t=Math.max(t,last(d).t)}return t};
+  const fr=t=>t&&Date.now()-t<15*6e4,tsT=lastOf('ts'),blT=lastOf('blynk'),demoOn=kinds.demo;
+  const upOn=fr(tsT)||fr(blT)||demoOn,ctl=acts.some(canSwitch);
+  const view=S.settings.sys==='topo'?'topo':'arch';
+  for(const b of document.querySelectorAll('#sysTabs button'))b.setAttribute('aria-pressed',String(b.dataset.v===view));
+  const sig=[view,sens.map(m=>m.no+m.label+m.crop).join(','),acts.length,kinds.ts,kinds.blynk,demoOn,upOn,fr(tsT),fr(blT),ctl].join('|');
+  if(sig===S.sysSig)return;S.sysSig=sig;
+  const svg=$('#sys'),hit=(m,inner)=>`<g data-sid="${esc(m.id)}" tabindex="0" role="button" aria-label="${esc('Sensor '+m.no+', '+m.label+'. Open its chart')}">${inner}</g>`;let s='';
+  if(view==='arch'){
+    const shown=sens.slice(0,10),more=sens.length-shown.length,T=44,Hb=Math.max(390,70+34*(shown.length+(more?1:0))),Hh=Hb+T,cy=Math.max(150,Math.min(Hb/2-30,Hb-232));
+    svg.setAttribute('viewBox',`0 0 1000 ${Hh}`);
+    s+=`<text x="24" y="32" class="ttl">Layered IoT architecture · 5 layers</text><text x="976" y="32" text-anchor="end" class="t2">readings flow left to right · pump commands flow back</text><g transform="translate(0 ${T})">`;
+    s+=[['Perception layer',8,224],['Edge layer',282,158],['Network layer',456,128],['Cloud layer',600,200],['Application layer',806,188]].map(([t,x,w],i)=>`<rect x="${x}" y="2" width="${w}" height="${Hb-10}" rx="14" fill="var(--bg)" opacity="${i%2?.45:.85}"/><text x="${x+w/2}" y="26" text-anchor="middle" class="cap">${t}</text>`).join('');
+    shown.forEach((m,i)=>{const y=44+i*34,p=`M214 ${y+13}C258 ${y+13} 258 ${cy} 300 ${cy}`;s+=`<path d="${p}" class="lk${upOn?' on':''}"/>`+(upOn?pk(p,'var(--s1)',2.2,(i*.23).toFixed(2)):'');s+=hit(m,`<rect x="20" y="${y}" width="194" height="26" rx="13" fill="var(--bg)" stroke="var(--line)"/><circle cx="34" cy="${y+13}" r="10" fill="var(--btn)"/><text x="34" y="${y+17}" text-anchor="middle" class="tb" style="font-size:11px">${m.no}</text><text x="50" y="${y+17}" style="font-size:12.5px;font-weight:600">${esc(cut(shortLbl(m),22))}</text>`)});
+    if(more)s+=`<text x="117" y="${44+shown.length*34+17}" text-anchor="middle" class="t2">+${more} more</text>`;
+    if(!sens.length)s+=`<text x="117" y="${cy}" text-anchor="middle" class="t2">No sensors yet</text>`;
+    s+=`<rect x="300" y="${cy-42}" width="120" height="84" rx="12" fill="#1d2a24"/>${[0,1,2,3].map(k=>`<path d="M${318+k*28} ${cy-42}v-7M${318+k*28} ${cy+42}v7" stroke="#9aa5ae" stroke-width="3"/>`).join('')}<text x="360" y="${cy-4}" text-anchor="middle" class="tb">Controller</text><text x="360" y="${cy+14}" text-anchor="middle" style="font-size:11px;fill:#a9c6b6">ESP8266 / ESP32</text>`;
+    const pR=`M420 ${cy}H475`;s+=`<path d="${pR}" class="lk${upOn?' on':''}"/>`+(upOn?pk(pR,'var(--s1)',1.2,0):'');
+    s+=`<rect x="475" y="${cy-28}" width="90" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><g fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linecap="round"><path d="M508 ${cy-10}a17 17 0 0 1 24 0"/><path d="M501 ${cy-17}a27 27 0 0 1 38 0"/></g><circle cx="520" cy="${cy-2}" r="3" fill="var(--s1)"/><text x="520" y="${cy+18}" text-anchor="middle" style="font-size:12px;font-weight:600">Wi‑Fi router</text>`;
+    const cyT=cy-70,cyB=cy+70,tsOn=kinds.ts||demoOn,blOn=kinds.blynk||demoOn,blLive=fr(blT)||(demoOn&&!kinds.blynk);
+    const pT=`M565 ${cy-8}C600 ${cy-8} 600 ${cyT} 628 ${cyT}`,pB=`M565 ${cy+8}C600 ${cy+8} 600 ${cyB} 628 ${cyB}`;
+    s+=`<path d="${pT}" class="lk${tsOn&&upOn?' on':''}"/><path d="${pB}" class="lk${blOn&&blLive?' on':''}"/>`+(tsOn&&upOn?pk(pT,'var(--s1)',1.4,.3):'')+(blOn&&blLive?pk(pB,'var(--s1)',1.4,.6):'');
+    s+=cloudShape(700,cyT,tsOn,'ThingSpeak',kinds.ts?(tsT?'updated '+ago(tsT):'no readings yet'):demoOn?'demo data':'not connected');
+    s+=cloudShape(700,cyB,blOn,'Blynk Cloud',kinds.blynk?(blT?'updated '+ago(blT):'no readings yet'):demoOn?'demo data':'not connected');
+    const aT=`M768 ${cyT}H818`,aB=`M768 ${cyB}H818`;s+=`<path d="${aT}" class="lk${tsOn&&upOn?' on':''}"/><path d="${aB}" class="lk${blOn&&blLive?' on':''}"/>`+(tsOn&&upOn?pk(aT,'var(--s3)',1,.2):'')+(blOn&&blLive?pk(aB,'var(--s3)',1,.5):'');
+    s+=`<rect x="822" y="${cyT-32}" width="116" height="64" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="834" y="${cyT-22}" width="92" height="30" rx="3" fill="var(--s1)" opacity=".18"/><path d="M842 ${cyT+2}l14-12 12 8 16-14 14 8" fill="none" stroke="var(--s1)" stroke-width="2.5"/><text x="880" y="${cyT+24}" text-anchor="middle" style="font-size:12px;font-weight:600">This dashboard</text>`;
+    s+=`<rect x="856" y="${cyB-34}" width="48" height="68" rx="9" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><circle cx="880" cy="${cyB-10}" r="12" fill="none" stroke="#23c48e" stroke-width="4"/><rect x="866" y="${cyB+8}" width="28" height="12" rx="6" fill="#23c48e"/><text x="880" y="${cyB+52}" text-anchor="middle" style="font-size:12px;font-weight:600">Phone app</text>`;
+    const ry=cy+86;s+=`<path d="M360 ${cy+49}V${ry}" class="lk cmd${ctl?' on':''}"/>`+(ctl?pk(`M360 ${cy+49}V${ry}`,'var(--s2)',1,0):'');
+    s+=`<rect x="314" y="${ry}" width="92" height="32" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><text x="360" y="${ry+21}" text-anchor="middle" style="font-size:13px;font-weight:600">Relay</text>`;
+    const pp=`M360 ${ry+32}V${ry+58}`;s+=`<path d="${pp}" class="lk cmd${ctl?' on':''}"/>`+(ctl?pk(pp,'var(--s2)',1,.4):'');
+    const pm=acts[0],pumpG=`<circle cx="360" cy="${ry+84}" r="26" fill="#2c3a44"/>${[0,120,240].map(a=>`<ellipse cx="360" cy="${ry+74}" rx="4.5" ry="10" transform="rotate(${a} 360 ${ry+84})" fill="#8fd0ff"/>`).join('')}<text x="360" y="${ry+128}" text-anchor="middle" style="font-size:13px;font-weight:600">${acts.length>1?'#'+acts[0].no+'–'+last(acts).no+' ':pm?'#'+pm.no+' ':''}Pump and valves</text>`;
+    s+=pm?hit(pm,pumpG):pumpG;
+    if(ctl){const viaB=acts.some(m=>(m.src.kind==='blynk'||m.src.kind==='demo')&&canSwitch(m)),back=viaB?`M640 ${cyB+14}C560 ${cyB+60} 470 ${ry+16} 406 ${ry+16}`:`M640 ${cyT+18}C590 ${cyT+150} 470 ${ry+16} 406 ${ry+16}`;s+=`<path d="${back}" class="lk cmd on"/>`+pk(back,'var(--s2)',2.4,0)+`<text x="${viaB?540:600}" y="${viaB?cyB+58:cyB+12}" text-anchor="middle" class="t2">pump commands</text>`}
+    s+='</g>';
+    $('#sysSub').textContent='This is a layered (5-layer) IoT architecture. The perception layer senses the field, the edge layer (controller) reads the sensors and drives the pump, the network layer carries data over Wi‑Fi, the cloud layer stores it, and the application layer shows it. Moving dots show links that carried data in the last 15 minutes.';
+  }else{
+    const nodes=[...sens,...acts],n=nodes.length,Hh=500,cx=500,cyc=250;svg.setAttribute('viewBox',`0 0 1000 ${Hh}`);
+    s+=`<text x="24" y="38" class="ttl">Star topology</text><text x="24" y="60" class="t2">Also called hub-and-spoke: every device links</text><text x="24" y="76" class="t2">only to one central hub, never to each other.</text>`;
+    s+=`<g transform="translate(24 96)"><circle cx="8" cy="0" r="7" fill="#1d2a24"/><text x="22" y="4" class="t2">Hub: the controller</text><circle cx="8" cy="22" r="7" fill="var(--bg)" stroke="var(--s1)" stroke-width="3"/><text x="22" y="26" class="t2">Spokes: ${sens.length} sensor${sens.length===1?'':'s'}</text><circle cx="8" cy="44" r="7" fill="var(--bg)" stroke="var(--s2)" stroke-width="3"/><text x="22" y="48" class="t2">${acts.length>1?'Actuators: '+acts.length+' (pump and valves)':acts.length?'Actuator: 1 pump':'Actuator: no pump yet'}</text><path d="M1 66h14" stroke="var(--s1)" stroke-width="3" stroke-dasharray="4 3"/><text x="22" y="70" class="t2">Uplink: hub → Wi‑Fi router → cloud</text></g>`;
+    s+=cloudShape(cx,48,true,'Cloud','ThingSpeak · Blynk');
+    const l1=`M${cx} 196V90`;s+=`<path d="${l1}" class="lk${upOn?' on':''}"/>`+(upOn?pk(l1,'var(--s1)',1.3,0):'');
+    s+=`<rect x="${cx-48}" y="150" width="96" height="44" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><text x="${cx}" y="177" text-anchor="middle" style="font-size:12px;font-weight:600">Wi‑Fi router</text>`;
+    const l2=`M${cx} ${cyc-46}V196`;s+=`<path d="${l2}" class="lk${upOn?' on':''}"/>`+(upOn?pk(l2,'var(--s1)',1,.4):'');
+    const xy=nodes.map((m,i)=>{const a=(n===1?90:188-i*196/(n-1))*Math.PI/180,x=cx+330*Math.cos(a),y=cyc+190*Math.sin(a),act=m.role==='pump',live=m.pts.length&&Date.now()-last(m.pts).t<15*6e4;
+      const p=act?`M${cx} ${cyc}L${x.toFixed(1)} ${y.toFixed(1)}`:`M${x.toFixed(1)} ${y.toFixed(1)}L${cx} ${cyc}`;
+      s+=`<path d="${p}" class="lk${act?' cmd':''}${live||(act&&ctl)?' on':''}"/>`+(live||(act&&ctl)?pk(p,act?'var(--s2)':'var(--s1)',1.8,(i*.21).toFixed(2)):'');return[x,y,act,live]});
+    nodes.forEach((m,i)=>{const [x,y,act,live]=xy[i],dx=x-cx,dy=y-cyc,dl=Math.hypot(dx,dy)||1,lx=x+dx/dl*32,ly=y+dy/dl*32,anc=dx/dl<-.35?'end':dx/dl>.35?'start':'middle';
+      s+=hit(m,`${live&&!RM?`<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="${act?'var(--s2)':'var(--s1)'}" stroke-width="3" class="pulse"/>`:''}<circle cx="${x}" cy="${y}" r="20" fill="var(--bg)" stroke="${act?'var(--s2)':'var(--s1)'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" style="font-weight:700;font-size:15px">${m.no}</text><text x="${lx.toFixed(1)}" y="${(ly+(anc==='middle'?10:4)).toFixed(1)}" text-anchor="${anc}" class="t2">${esc(cut(shortLbl(m),18))}</text>`)});
+    s+=`<circle cx="${cx}" cy="${cyc}" r="46" fill="#1d2a24"/><text x="${cx}" y="${cyc-10}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#7fd08a">HUB</text><text x="${cx}" y="${cyc+6}" text-anchor="middle" class="tb">Controller</text><text x="${cx}" y="${cyc+21}" text-anchor="middle" style="font-size:10px;fill:#a9c6b6">ESP8266 / ESP32</text>`;
+    if(!n)s+=`<text x="${cx}" y="${cyc+90}" text-anchor="middle" class="t2">Sensors appear here once a channel has fields</text>`;
+    $('#sysSub').textContent='This is a star (hub-and-spoke) topology: each numbered sensor and the pump connect only to the controller, which reaches the cloud through the Wi‑Fi router. If one sensor fails, the others keep working; if the hub fails, the whole field goes offline. Blue dots are readings going up, orange dots are pump commands coming down.';
+  }
+  svg.innerHTML=s;
+}
+
+/* ---------- data sources ---------- */
+function latestTxt(s,f){const rows=S.data[s.id]||[];for(let i=rows.length-1;i>=0;i--){const v=rows[i].v[f.key];if(v!=null)return fmt(v)}return '—'}
+function fieldRow(s,f){
+  const m=S.ms.find(x=>x.id===s.id+'.'+f.key),no=m&&m.no?`<span class="nb">${m.no}</span>`:'—';
+  const roles=Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k===f.role?' selected':''}>${v[0]}</option>`).join('');
+  const soil=f.role==='soil',crops=(soil?[]:[['farm','Whole farm']]).concat(Object.entries(CROPS).map(([k,v])=>[k,v[0]]));
+  const cur=soil?(CROPS[f.crop]?f.crop:'custom'):(CROPS[f.crop]?f.crop:'farm');
+  const cropSel=f.role==='off'?'':`<select data-f="crop" aria-label="Crop or bed">${crops.map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${v}</option>`).join('')}</select>`;
+  return `<tr data-key="${esc(f.key)}"><td>${no}</td><td><b>${esc(f.label)}</b></td><td><select data-f="role" aria-label="What this field measures">${roles}</select></td><td>${cropSel}</td><td data-lv="${esc(s.id)}|${esc(f.key)}">${latestTxt(s,f)}</td></tr>`;
+}
+function srcCard(s){
+  const ts=s.kind==='ts';
+  const rows=s.fields.length?s.fields.map(f=>fieldRow(s,f)).join(''):'<tr><td colspan="5" class="m">Fields appear after the first successful load.</td></tr>';
+  const keys=ts?`<label>Read API key<input data-k="readKey" type="password" autocomplete="off" value="${esc(s.readKey||'')}" placeholder="Only for private channels"></label><label>Write API key<input data-k="writeKey" type="password" autocomplete="off" value="${esc(s.writeKey||'')}" placeholder="Only to switch the pump"></label>`
+    :`<label>Server<input data-k="server" list="servers" autocomplete="off" value="${esc(s.server)}"></label><label>Device auth token<input data-k="token" type="password" autocomplete="off" value="${esc(s.token)}"></label><label>Virtual pins<input data-k="pins" value="${esc((s.pins||[]).join(', '))}" placeholder="v0, v1 (empty loads all)"></label>`;
+  const cal=s.fields.filter(f=>f.role==='soil').map(f=>`<div class="cal" data-key="${esc(f.key)}"><b>${esc(f.label)}</b> sends raw numbers? Dry soil <input data-f="dry" type="number" value="${esc(f.dry??'')}" aria-label="Raw reading in dry soil"> wet soil <input data-f="wet" type="number" value="${esc(f.wet??'')}" aria-label="Raw reading in wet soil"></div>`).join('');
+  const manual=S.blocked?`<details class="manual" open><summary>Load data by pasting it</summary><p class="m">Open <a href="${esc(dataURL(s))}" target="_blank" rel="noopener">this ${ts?'channel feed':'device data'} link</a>, select all and copy, then paste here.</p><textarea data-paste spellcheck="false" aria-label="Pasted data"></textarea><p><button type="button" data-act="loadPaste">Load pasted data</button></p></details>`:'';
+  return `<article class="sc" data-id="${esc(s.id)}"><header><span class="badge ${s.kind}">${ts?'ThingSpeak':'Blynk'}</span><span class="nmtxt">${esc(s.name)}</span>${ts?`<span class="m">Channel ${esc(s.channelId)}</span>`:''}<span class="grow"></span><span class="st" data-st="${esc(s.id)}">${statusHTML(s)}</span><button type="button" data-act="refresh">Refresh</button><button type="button" data-act="remove">Remove</button></header><table class="ftab stack"><thead><tr><th>#</th><th>Field</th><th>Measures</th><th>Crop / bed</th><th>Latest</th></tr></thead><tbody>${rows}</tbody></table><details class="adv"><summary>Keys and calibration</summary><div class="cfg">${keys}</div>${cal}</details>${manual}</article>`;
+}
+const sigOf=()=>S.sources.map(s=>s.id+':'+s.status+':'+s.fields.map(f=>f.key+f.role+f.crop).join(',')).join('|')+'|'+S.settings.demo+'|'+S.blocked+'|'+S.ms.map(m=>m.no).join(',');
+function renderSources(force){
+  const host=$('#srcList'),a=document.activeElement;
+  if(!force&&(S.srcSig===sigOf()||(a&&a!==document.body&&host.contains(a)))){updateSourceBits();return}
+  S.srcSig=sigOf();
+  const demoCard=S.settings.demo?`<article class="sc"><header><span class="badge blynk">Demo device</span><span class="nmtxt">Farm node 1</span><span class="m">ESP32 · ${DEMO.fields.length} datastreams</span><span class="grow"></span><span class="st"><span class="dot" style="background:var(--good)"></span>Live · demo data</span></header><table class="ftab stack"><thead><tr><th>#</th><th>Field</th><th>Measures</th><th>Crop / bed</th><th>Latest</th></tr></thead><tbody>${DEMO.fields.map((f,i)=>{const m=S.ms.find(x=>x.id==='demo.'+f.key);return `<tr><td>${m&&m.no?`<span class="nb">${m.no}</span>`:'—'}</td><td><b>${esc(f.label)}</b> <span class="m">V${i}</span></td><td>${esc(ROLES[f.role][0])}</td><td>${esc(f.crop==='farm'?'Whole farm':CROPS[f.crop][0])}</td><td data-lv="demo|${esc(f.key)}">${latestTxt(DEMO,f)}</td></tr>`}).join('')}</tbody></table></article>`:'';
+  host.innerHTML=(S.sources.length?S.sources.map(srcCard).join(''):S.settings.demo?'':`<p class="empty-note">No channel yet. Type your ThingSpeak channel ID in the search bar at the top.</p>`)+demoCard;
+  $('#demoChk').checked=!!S.settings.demo;
+}
+function updateSourceBits(){if(S.settings.demo)for(const f of DEMO.fields){const c=document.querySelector(`[data-lv="demo|${CSS.escape(f.key)}"]`);if(c)c.textContent=latestTxt(DEMO,f)}for(const s of S.sources){const st=document.querySelector(`[data-st="${CSS.escape(s.id)}"]`);if(st)st.innerHTML=statusHTML(s);for(const f of s.fields){const c=document.querySelector(`[data-lv="${CSS.escape(s.id+'|'+f.key)}"]`);if(c)c.textContent=latestTxt(s,f)}}}
+
+/* ---------- alerts ---------- */
+function evalAlerts(ms,zs,silent){
+  const st=S.settings,act={},temp=pick(ms,'temp','farm'),tank=pick(ms,'tank','farm');
+  for(const z of zs){if(z.cur==null)continue;const nm=`Bed ${z.i+1} (${CROPS[z.crop][0]})`;if(z.cur<z.lim[0])act['low_'+z.m.id]=['crit',`${nm} soil moisture fell to ${fmt(z.cur)}%, below ${fmt(z.lim[0])}%`,`${nm} is back above its lower limit`];else if(z.cur>z.lim[1]+5)act['wet_'+z.m.id]=['warn',`${nm} soil moisture reached ${fmt(z.cur)}%, well above ${fmt(z.lim[1])}%`,`${nm} is back under its upper limit`]}
+  if(temp&&last(temp.pts).y>st.tempMax)act.heat=['warn',`Air temperature hit ${valTxt(temp,last(temp.pts).y)}`,'Air temperature is back under the heat limit'];
+  if(tank&&last(tank.pts).y<st.tankMin)act.tank=['warn',`Tank level dropped to ${fmt(last(tank.pts).y)}%`,'Tank level recovered'];
+  for(const s of S.sources)if(s.status==='error'&&!(s.error==='net'&&S.blocked))act['src_'+s.id]=['serious',`${s.name}: ${errText(s)}`,`${s.name} is reachable again`];
+  if(silent){S.active=act;return}
+  const now=Date.now();let ch=false;
+  for(const k in act)if(!S.active[k]){S.alerts.unshift({t:now,lv:act[k][0],txt:act[k][1]});ch=true}
+  for(const k in S.active)if(!act[k]){S.alerts.unshift({t:now,lv:'good',txt:S.active[k][2]||'Cleared'});ch=true}
+  S.active=act;if(ch){S.alerts=S.alerts.slice(0,60);store.set('agri.alerts',S.alerts);store.set('agri.active',S.active)}
+}
+function renderAlerts(){$('#alertList').innerHTML=S.alerts.length?S.alerts.map(a=>`<li>${svgI(a.lv==='good'?'good':a.lv==='crit'?'crit':a.lv==='serious'?'serious':'warn',COL[a.lv]||COL.warn)}<time>${fullTime(a.t)}</time><span>${esc(a.txt)}</span></li>`).join(''):'<li><span class="m">No alerts yet. They appear here when a reading crosses one of your limits while the page is open.</span></li>'}
+
+/* ---------- render all ---------- */
+function renderPill(){
+  let c='var(--mute)',t='No channel';const n=S.sources.length;
+  if(n){const ok=S.sources.filter(s=>s.status==='ok'&&hasData(s)).length;if(S.blocked){c='var(--warn)';t='Preview · paste mode'}else if(ok===n){c='var(--good)';t='Live'}else if(S.sources.every(s=>s.status==='ok')){c='var(--warn)';t='No readings yet'}else{c='var(--serious)';t='Check your channel'}}
+  else if(S.settings.demo){c='var(--good)';t=DEMO_ONLY?'Live demo':'Sample data'}
+  $('#pill').innerHTML=`<span class="dot" style="background:${c}"></span>${esc(t)}`;
+  $('#notice').hidden=!(S.blocked&&n);
+  if(S.blocked&&n){const need=S.sources.filter(s=>s.status!=='ok'||!hasData(s)),list=need.length?need:S.sources;
+    $('#noticeText').innerHTML=`Claude’s preview can’t fetch live data. To load it here: open ${list.map(s=>`<a href="${esc(dataURL(s))}" target="_blank" rel="noopener">the data for ${esc(s.name)}</a>`).join(', ')}, select all and copy, then paste it into the search bar and press Search. For automatic updates, open the dashboard file from the chat in a browser, or host it on Netlify or GitHub Pages.`}
+}
+function renderAll(){
+  hideTip();
+  const ms=metrics();S.ms=ms;const zs=zonesOf(ms);S.zs=zs;
+  const ov=overall(ms,zs),notes=farmNotes(ms);
+  $('#farmTitle').textContent=ov.title;$('#farmSub').textContent=ov.sub;
+  renderPill();renderMap(ms,zs);renderZones(zs,ov,notes);renderSensorList(ms,zs);renderCharts(ms,zs);renderBlynk(ms,zs);renderTable(ms);renderSystem(ms);renderSources(false);evalAlerts(ms,zs);renderAlerts();
+  $('#stamp').textContent='Last checked '+new Date().toLocaleTimeString();
+}
+
+/* ---------- actions ---------- */
+let busy=false;
+async function refreshAll(auto){if(busy)return;busy=true;try{const todo=auto&&S.blocked?[]:S.sources;if(todo.length){await Promise.all(todo.map(fetchOne));await sleep(120);saveSources()}}finally{busy=false}renderAll()}
+let timer=null;
+function schedule(){clearInterval(timer);const s=+S.settings.interval;if(s>0)timer=setInterval(()=>{if(S.settings.demo)pushDemo();refreshAll(true)},s*1000)}
+async function sendPump(m,on){
+  S.pumpFor=m.id;
+  if(m.src.kind==='demo'){const vi=/^valve(\d)$/.exec(m.f.key);if(vi)S.demoState.valve[+vi[1]-1]=on?1:0;else S.demoState.valve=[on?1:0,on?1:0,on?1:0];S.demoState.hold=Date.now()+(DEMO_ONLY?12e4:18e5);pushDemo();S.pumpMsg=`Switched ${on?'on':'off'} (simulated).`;renderAll();return}
+  const url=pumpURL(m.src,m.f.key,on);S.pumpMsg='Sending…';updWidgets(widgetItems(S.ms,S.zs));
+  try{const r=await fetch(url,{cache:'no-store'});const t=(await r.text()).trim();if(!r.ok)throw new Error(t.slice(0,140)||('Server answered '+r.status));if(m.src.kind==='ts'&&t==='0')throw new Error('ThingSpeak refused it. Free channels accept one update every 15 seconds.');
+    S.pumpMsg=`Sent “${on?'on':'off'}”.`;const d=S.data[m.src.id];if(d)d.push({t:Date.now(),v:{[m.f.key]:on?1:0}});setTimeout(()=>fetchOne(m.src).then(renderAll),2500)}
+  catch(e){await sleep(120);S.pumpMsg=(e instanceof TypeError?(S.blocked?'This preview can’t send commands.':'Couldn’t reach the server.'):esc(e.message))+` <a href="${esc(url)}" target="_blank" rel="noopener">Send it from a new tab</a>.`}
+  renderAll();
+}
+const TIP=()=>$('#stip');
+function placeTip(x,y){const t=TIP(),w=t.offsetWidth,h=t.offsetHeight;let left=x+16,top=y+16;if(left+w>innerWidth-8)left=x-w-16;if(top+h>innerHeight-8)top=y-h-16;t.style.left=Math.max(8,left)+'px';t.style.top=Math.max(8,top)+'px'}
+let tipT=null;
+function hideTip(){const t=TIP();if(t)t.hidden=true;clearTimeout(tipT)}
+function armTip(){clearTimeout(tipT);tipT=setTimeout(hideTip,4000)}
+function showTip(el,x,y){const m=S.ms.find(q=>q.id===el.dataset.sid);if(!m)return;const z=S.zs.find(q=>q.m===m),pl=placeOf(m,S.zs),v=m.pts.length?valTxt(m,last(m.pts).y):'No reading yet';
+  TIP().innerHTML=`<b>${m.no?'#'+m.no+' ':''}${esc(m.label+cropTag(m))}</b><span class="tv">${esc(v)}</span><span>${esc(pl.where)} · ${esc(fieldTag(m))}</span>${m.pts.length?`<span>Updated ${esc(ago(last(m.pts).t))}</span>`:''}${z?`<span>${esc(LV[z.lv][0])} · target ${fmt(z.lim[0])}–${fmt(z.lim[1])}%</span>`:''}<small>Click to open its chart</small>`;
+  TIP().hidden=false;placeTip(x,y);armTip()}
+function goTo(id){hideTip();const card=document.querySelector(`.cc[data-mid="${CSS.escape(id)}"]`);
+  if(card){card.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});card.classList.remove('flash');void card.offsetWidth;card.classList.add('flash');return}
+  const [sid,...k]=id.split('.'),row=document.querySelector(`.sc[data-id="${CSS.escape(sid)}"] tr[data-key="${CSS.escape(k.join('.'))}"]`);if(row)row.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})}
+function syncInputs(){const st=S.settings;$('#area').value=st.area;$('#depth').value=st.depth;$('#tmax').value=st.tempMax;$('#tankmin').value=st.tankMin;$('#cmin').value=st.min;$('#cmax').value=st.max;$('#interval').value=String(st.interval);$('#demoChk').checked=!!st.demo}
+const qmsg=t=>{$('#qMsg').textContent=t};
+const newSrc=p=>{const s=Object.assign({id:'s'+Date.now().toString(36),name:p.kind==='ts'?'Channel '+p.channelId:'Blynk device',fields:[],results:400,pins:[],server:'blynk.cloud',status:'idle'},p);if(s.kind==='blynk')s.fields=s.pins.map(k=>newField(k,k.toUpperCase()));return s};
+function replaceKind(kind,keep){for(const s of S.sources)if(s.kind===kind&&s!==keep){delete S.data[s.id];store.del('agri.hist.'+s.id)}S.sources=S.sources.filter(s=>s.kind!==kind||s===keep)}
+
+function bindStatic(){
+  for(const [id,key] of [['area','area'],['depth','depth'],['tmax','tempMax'],['tankmin','tankMin'],['cmin','min'],['cmax','max']])
+    $('#'+id).addEventListener('change',e=>{const v=num(e.target.value);if(v==null){syncInputs();return}S.settings[key]=v;if(S.settings.min>S.settings.max)[S.settings.min,S.settings.max]=[S.settings.max,S.settings.min];syncInputs();saveSettings();renderAll()});
+  $('#range').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings.range=b.dataset.r;saveSettings();renderCharts(S.ms,S.zs)});
+  $('#sysTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings.sys=b.dataset.v;saveSettings();renderSystem(S.ms)});
+  $('#interval').addEventListener('change',e=>{S.settings.interval=+e.target.value;saveSettings();schedule()});
+  $('#refresh').addEventListener('click',()=>{if(S.settings.demo)pushDemo();refreshAll(false)});
+  $('#demoChk').addEventListener('change',e=>{S.settings.demo=e.target.checked;saveSettings();renderSources(true);renderAll()});
+  $('#bxTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;for(const x of document.querySelectorAll('#bxTabs [data-t]'))x.setAttribute('aria-selected',String(x===b));$('#bxDash').hidden=b.dataset.t!=='dash';$('#bxTime').hidden=b.dataset.t!=='time';$('#bxInfo').hidden=b.dataset.t!=='info';if(b.dataset.t==='dash')drawAll()});
+  $('#bkRange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings.bkRange=b.dataset.r;saveSettings();renderCharts(S.ms,S.zs);renderBlynk(S.ms,S.zs)});
+  $('#wgrid').addEventListener('click',e=>{const b=e.target.closest('[data-pump]');if(!b||b.disabled)return;const m=S.ms.find(x=>x.id===b.dataset.pump);if(m)sendPump(m,b.getAttribute('aria-pressed')!=='true')});
+  $('#search').addEventListener('submit',async e=>{
+    e.preventDefault();const raw=$('#q').value.trim();
+    if(raw.startsWith('{')){
+      let j;try{j=JSON.parse(raw)}catch(x){qmsg('That looks like data but didn’t read correctly. Copy the whole page again.');return}
+      if(j&&j.channel&&Array.isArray(j.feeds)){const id=String(j.channel.id||'');let s=S.sources.find(x=>x.kind==='ts'&&x.channelId===id);
+        if(!s){s=newSrc({kind:'ts',channelId:id});replaceKind('ts');S.sources.push(s)}
+        if(S.settings.demo){S.settings.demo=false;saveSettings()}
+        try{ingestTS(s,j)}catch(x){qmsg(x.message);return}
+        Object.assign(s,{status:'ok',error:'',lastAt:Date.now(),manual:true});saveSources();$('#q').value=id;renderSources(true);renderAll();
+        qmsg(j.feeds.length?`Loaded ${j.feeds.length} readings from “${s.name}”.`:`“${s.name}” has no readings yet. No device has sent anything to this channel.`);return}
+      qmsg('For Blynk data, paste it under Data sources › Load data by pasting it.');return}
+    const p=parseInput(raw);
+    if(!p){qmsg('Type a ThingSpeak channel ID (numbers only), a ThingSpeak channel link, or a Blynk link with token=…');return}
+    if(p.err){qmsg(p.err);return}
+    let s=S.sources.find(x=>x.kind===p.kind&&(p.kind==='ts'?x.channelId===p.channelId:x.token===p.token));
+    if(s){if(p.readKey)s.readKey=p.readKey;if(p.pins&&p.pins.length)s.pins=p.pins;replaceKind(p.kind,s)}
+    else{s=newSrc(p);replaceKind(p.kind);S.sources.push(s)}
+    if(S.settings.demo){S.settings.demo=false;saveSettings()}
+    if(s.kind==='ts')$('#q').value=s.channelId;
+    qmsg('Loading '+(s.kind==='ts'?'channel '+s.channelId:'Blynk device')+'…');saveSources();renderSources(true);renderAll();
+    await fetchOne(s);await sleep(120);saveSources();renderSources(true);renderAll();
+    qmsg(s.status!=='ok'?errText(s):hasData(s)?`Showing “${s.name}”.`:`“${s.name}” has no readings yet. No device has sent anything to this channel.`);
+  });
+  $('#srcList').addEventListener('change',e=>{
+    const card=e.target.closest('.sc'),s=card&&S.sources.find(x=>x.id===card.dataset.id);if(!s)return;
+    const k=e.target.dataset.k,fk=e.target.dataset.f;
+    if(k){const v=e.target.value.trim();
+      if(k==='pins')s.pins=v.split(/[\s,;&]+/).map(x=>x.toLowerCase()).filter(x=>/^[vad]\d+$/.test(x));
+      else if(k==='server')s.server=hostOK(v.replace(/^https?:\/\//i,'').replace(/\/.*$/,'').toLowerCase());
+      else s[k]=v;
+      if(k==='token'){s.fields=[];S.data[s.id]=[];store.del('agri.hist.'+s.id)}
+      saveSources();if(k==='writeKey'){renderAll();return}
+      s.status='idle';fetchOne(s).then(async()=>{await sleep(120);saveSources();renderSources(true);renderAll()});return}
+    if(fk){const row=e.target.closest('[data-key]'),f=row&&s.fields.find(x=>x.key===row.dataset.key);if(!f)return;
+      if(fk==='dry'||fk==='wet')f[fk]=num(e.target.value);
+      else if(fk==='role'){f.role=e.target.value;f.unit=ROLES[f.role][1];if(f.role==='soil'&&!CROPS[f.crop])f.crop=S.settings.crop;if(f.role!=='soil'&&f.crop&&!CROPS[f.crop])f.crop='farm'}
+      else if(fk==='crop')f.crop=e.target.value;
+      saveSources();renderSources(true);renderAll()}
+  });
+  $('#srcList').addEventListener('click',async e=>{
+    const b=e.target.closest('[data-act]');if(!b)return;const card=b.closest('.sc'),s=S.sources.find(x=>x.id===card.dataset.id);if(!s)return;
+    if(b.dataset.act==='refresh'){b.disabled=true;await fetchOne(s);await sleep(120);saveSources();renderSources(true);renderAll();return}
+    if(b.dataset.act==='remove'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirm remove';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove'}},4000);return}
+      S.sources=S.sources.filter(x=>x!==s);delete S.data[s.id];store.del('agri.hist.'+s.id);if(s.kind==='ts'&&$('#q').value===s.channelId)$('#q').value='';saveSources();renderSources(true);renderAll();return}
+    if(b.dataset.act==='loadPaste'){const ta=card.querySelector('[data-paste]'),txt=ta.value.trim();if(!txt)return;
+      try{if(s.kind==='ts'){let j;try{j=JSON.parse(txt)}catch(x){throw new Error('That isn’t JSON. Copy the whole page the link opens.')}ingestTS(s,j)}else ingestBlynk(s,txt,Date.now());s.status='ok';s.error='';s.lastAt=Date.now();s.manual=true;saveSources();renderSources(true);renderAll()}
+      catch(x){const p=card.querySelector('.manual .m');if(p)p.insertAdjacentHTML('beforeend',` <b>${esc(x.message)}</b>`)}}
+  });
+  document.addEventListener('pointerover',e=>{const el=e.target.closest&&e.target.closest('[data-sid]');if(el)showTip(el,e.clientX,e.clientY)});
+  document.addEventListener('pointermove',e=>{if(TIP().hidden)return;const el=e.target.closest&&e.target.closest('[data-sid]');if(el){placeTip(e.clientX,e.clientY);armTip()}else hideTip()});
+  document.addEventListener('pointerout',e=>{const el=e.target.closest&&e.target.closest('[data-sid]');if(el&&!el.contains(e.relatedTarget))hideTip()});
+  document.documentElement.addEventListener('pointerleave',hideTip);
+  addEventListener('blur',hideTip);document.addEventListener('visibilitychange',hideTip);
+  addEventListener('scroll',hideTip,{passive:true});
+  document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-sid]');if(el)goTo(el.dataset.sid)});
+  document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-sid]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goTo(el.dataset.sid)}});
+  $('#clearLog').addEventListener('click',()=>{S.alerts=[];store.set('agri.alerts',[]);renderAlerts()});
+  const cel=$('#charts');
+  const onMove=e=>{const svg=e.target.closest('svg.cs');if(!svg||svg.dataset.i==null)return;const c=CH[+svg.dataset.i];if(!c||!c.X)return;const r=svg.getBoundingClientRect(),x=e.clientX-r.left;S.hoverT=c.t0+(x-c.ml)/((c.w-c.ml-c.mr)||1)*(c.t1-c.t0);S.hoverI=c.i;syncCross()};
+  const onLeave=()=>{S.hoverT=null;S.hoverI=-1;syncCross()};
+  for(const el of [cel,$('#bkWrap')]){el.addEventListener('pointermove',onMove);el.addEventListener('pointerleave',onLeave)}
+  const ro=new ResizeObserver(()=>{if(CH.length)drawAll()});ro.observe(cel);ro.observe($('#bkWrap'));
+  document.addEventListener('securitypolicyviolation',e=>{const d=e.effectiveDirective||e.violatedDirective||'';if(/connect-src|default-src/.test(d)&&!S.blocked){S.blocked=true;renderSources(true);renderAll()}});
+}
+
+function start(d){
+  Object.assign(S.settings,store.get('agri.settings',{}),(d&&d.settings)||{});
+  if(!RANGES[S.settings.range])S.settings.range='24h';if(!CROPS[S.settings.crop])S.settings.crop='tomato';
+  let srcs=store.get('agri.sources',[]).filter(s=>s&&(s.kind==='ts'||s.kind==='blynk'));
+  const lastTS=srcs.filter(s=>s.kind==='ts').pop(),lastBL=srcs.filter(s=>s.kind==='blynk').pop();
+  S.sources=[lastTS,lastBL].filter(Boolean).map(s=>Object.assign(s,{status:'idle',fields:(s.fields||[]).map(f=>Object.assign({crop:guessCrop(f.label)||(f.role==='soil'?S.settings.crop:'farm')},f)),pins:s.pins||[]}));
+  S.alerts=store.get('agri.alerts',[]);S.active=store.get('agri.active',{});
+  for(const s of S.sources)S.data[s.id]=s.kind==='blynk'?store.get('agri.hist.'+s.id,[]):[];
+  if(lastTS)$('#q').value=lastTS.channelId;
+  if(DEMO_ONLY){S.settings.demo=true;S.settings.interval=5;S.sources=[];S.alerts=[];S.active={}}
+  initDemo();
+  if(DEMO_ONLY){S.alerts=demoAlerts();const ms0=metrics();S.ms=ms0;evalAlerts(ms0,zonesOf(ms0),true)}
+  bindStatic();syncInputs();renderSources(true);renderAll();refreshAll(false);schedule();
+  const fromHash=()=>{const id=(location.hash||'').slice(1);if(/^\d{3,9}$/.test(id)&&!S.sources.some(s=>s.kind==='ts'&&s.channelId===id)){$('#q').value=id;$('#search').requestSubmit()}};
+  fromHash();addEventListener('hashchange',fromHash);
+  window.claude?.hot?.snapshot?.(()=>({settings:S.settings}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
